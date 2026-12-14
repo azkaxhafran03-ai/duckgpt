@@ -12,7 +12,6 @@
        ========================================================================== */
 
     :root {
-      /* Dark Mode (Default — Obsidian Black & Crisp White) */
       --bg-app: #09090B;
       --bg-sidebar: #0D0D10;
       --bg-surface: #121216;
@@ -24,7 +23,6 @@
       --text-secondary: #A1A1AA;
       --text-muted: #71717A;
 
-      /* Monochrome Primary Action (Pure White on Obsidian) */
       --btn-primary-bg: #FAFAFA;
       --btn-primary-text: #09090B;
       --btn-primary-hover: #E4E4E7;
@@ -32,8 +30,6 @@
       --border: #222228;
       --border-strong: #32323B;
 
-      --status-ok: #E4E4E7;
-      --status-warn: #A1A1AA;
       --danger: #EF4444;
       --danger-soft: rgba(239, 68, 68, 0.12);
 
@@ -54,7 +50,6 @@
     }
 
     [data-theme="light"] {
-      /* Light Mode (Pure White & Ink Black) */
       --bg-app: #FAFAFA;
       --bg-sidebar: #FFFFFF;
       --bg-surface: #FFFFFF;
@@ -66,7 +61,6 @@
       --text-secondary: #52525B;
       --text-muted: #71717A;
 
-      /* Monochrome Primary Action (Ink Black on White) */
       --btn-primary-bg: #09090B;
       --btn-primary-text: #FAFAFA;
       --btn-primary-hover: #27272A;
@@ -74,16 +68,9 @@
       --border: #E4E4E7;
       --border-strong: #D4D4D8;
 
-      --status-ok: #18181B;
-      --status-warn: #71717A;
-
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
       --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.12);
     }
-
-    /* ==========================================================================
-       RESET & BASE
-       ========================================================================== */
 
     *,
     *::before,
@@ -144,7 +131,6 @@
       display: none !important;
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -158,7 +144,7 @@
     }
 
     /* ==========================================================================
-       DESKTOP APP SHELL & SIDEBAR
+       APP SHELL & SIDEBAR
        ========================================================================== */
 
     .app-shell {
@@ -301,7 +287,6 @@
       flex-shrink: 0;
     }
 
-    /* Workspace Shortcuts */
     .sidebar-section {
       flex: 1;
       overflow-y: auto;
@@ -366,7 +351,6 @@
       border-radius: var(--radius-sm);
     }
 
-    /* Sidebar Footer */
     .sidebar-footer {
       padding: 12px;
       border-top: 1px solid var(--border);
@@ -539,7 +523,7 @@
     }
 
     /* ==========================================================================
-       BUTTONS, CARDS, BADGES & INPUTS (STRICT MONOCHROME)
+       BUTTONS, CARDS, BADGES & INPUTS
        ========================================================================== */
 
     .icon-btn {
@@ -659,7 +643,6 @@
       color: var(--text-secondary);
     }
 
-    /* High-contrast inverted monochrome badge for AtomicLocal 1.0 */
     .badge-atomic {
       background-color: var(--btn-primary-bg);
       border-color: var(--btn-primary-bg);
@@ -688,7 +671,6 @@
       color: var(--danger);
     }
 
-    /* Forms & Segmented Control */
     .form-group {
       display: flex;
       flex-direction: column;
@@ -760,7 +742,6 @@
       font-weight: 650;
     }
 
-    /* Model Selection Cards */
     .model-cards-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -790,7 +771,7 @@
     }
 
     /* ==========================================================================
-       HOME DASHBOARD & NEW CONVERSATION
+       HOME DASHBOARD
        ========================================================================== */
 
     .hero-banner {
@@ -902,7 +883,7 @@
     }
 
     /* ==========================================================================
-       CHAT INTERFACE (CLEAN DESKTOP THREAD + BOTTOM COMPOSER)
+       CHAT INTERFACE & THINKING TRACE
        ========================================================================== */
 
     .chat-shell {
@@ -941,7 +922,7 @@
 
     .chat-empty-state {
       margin: auto;
-      max-width: 500px;
+      max-width: 520px;
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -968,9 +949,9 @@
       border-color: var(--border-strong);
     }
 
-    .msg-item.system-notice {
-      border-style: dashed;
-      background-color: var(--bg-input);
+    .msg-item.assistant {
+      background-color: var(--bg-surface);
+      border-color: var(--border);
     }
 
     .msg-meta {
@@ -981,7 +962,35 @@
       font-size: 11.5px;
       font-weight: 500;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .thinking-details {
+      margin-bottom: 10px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .thinking-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .thinking-trace-list {
+      margin-top: 8px;
+      padding-left: 14px;
+      list-style: disc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
     }
 
     .msg-body {
@@ -1202,10 +1211,6 @@
       outline: none;
     }
 
-    /* ==========================================================================
-       AGENTS GRID & ARCHITECTURE MODULES
-       ========================================================================== */
-
     .agents-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -1276,10 +1281,6 @@
       box-shadow: var(--shadow-md);
     }
 
-    /* ==========================================================================
-       RESPONSIVE BREAKPOINTS
-       ========================================================================== */
-
     .mobile-only {
       display: none;
     }
@@ -1336,9 +1337,7 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
-    <!-- =====================================================================
-         PERSISTENT MAIN SIDEBAR
-         ===================================================================== -->
+    <!-- PERSISTENT MAIN SIDEBAR -->
     <aside id="mainSidebar" class="sidebar" aria-label="Main Navigation">
       <div class="sidebar-top">
         <div class="brand-lockup">
@@ -1442,7 +1441,7 @@
           <span class="status-dot local" aria-hidden="true"></span>
           <div class="status-copy">
             <span class="status-title">Local Series</span>
-            <span class="status-sub">UI Prototype · Engine Offline</span>
+            <span class="status-sub">ModuleLocal 1.0 Ready</span>
           </div>
         </div>
 
@@ -1461,11 +1460,8 @@
       </div>
     </aside>
 
-    <!-- =====================================================================
-         MAIN VIEWPORT COLUMN
-         ===================================================================== -->
+    <!-- MAIN VIEWPORT COLUMN -->
     <div class="main-column">
-      <!-- Top Navigation Bar -->
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
@@ -1480,9 +1476,9 @@
         </div>
 
         <div class="topbar-right">
-          <span class="status-pill" title="Cloud AI is not available yet">
+          <span class="status-pill" title="ModuleLocal 1.0 running locally">
             <span class="status-dot local" aria-hidden="true"></span>
-            <span>Local Mode · UI Phase</span>
+            <span>Local Engine · Active</span>
           </span>
           <span class="status-pill muted" title="Cloud Series is unavailable">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1493,7 +1489,6 @@
         </div>
       </header>
 
-      <!-- Dynamic Page Container -->
       <main id="pageContainer" class="page-container"></main>
     </div>
   </div>
@@ -1506,10 +1501,19 @@
   <!-- Toast Banner -->
   <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
+  <!-- =======================================================================
+       MODULELOCAL 1.0 ENGINE SCRIPTS (Sudah Terpasang Otomatis)
+       ======================================================================= -->
+  <script src="engine/ml-reader.js"></script>
+  <script src="engine/ml-memory.js"></script>
+  <script src="engine/ml-reasoner.js"></script>
+  <script src="engine/modulelocal-1.0.js"></script>
+
+  <!-- =======================================================================
+       MAIN APPLICATION CONTROLLER
+       ======================================================================= -->
   <script>
-    /* ========================================================================
-       MODULE 1: DuckGPTDB — IndexedDB Persistence & Structured Handle Storage
-       ======================================================================== */
+    /* MODULE 1: DuckGPTDB — IndexedDB Persistence & Structured Handle Storage */
     const DuckGPTDB = (() => {
       'use strict';
 
@@ -1644,9 +1648,7 @@
       };
     })();
 
-    /* ========================================================================
-       MODULE 2: DuckGPTUI — Custom SVG Icon Assets & Reusable Components
-       ======================================================================== */
+    /* MODULE 2: DuckGPTUI — Custom SVG Icon Assets & Reusable Components */
     const DuckGPTUI = (() => {
       'use strict';
 
@@ -1796,6 +1798,36 @@
         `;
       }
 
+      function renderMessageBubbleHTML(msg) {
+        const isUser = msg.role === 'user';
+        const senderLabel = isUser
+          ? 'Local Operator'
+          : `${escapeHTML(msg.model || 'ModuleLocal 1.0')} · Thinking: ${escapeHTML(msg.thinkingLevel || 'Medium')}`;
+
+        const traceHTML =
+          !isUser && Array.isArray(msg.thinkingTrace) && msg.thinkingTrace.length > 0
+            ? `
+            <details class="thinking-details">
+              <summary>Thinking Process (${msg.thinkingTrace.length} steps)</summary>
+              <ul class="thinking-trace-list">
+                ${msg.thinkingTrace.map((t) => `<li>${escapeHTML(t)}</li>`).join('')}
+              </ul>
+            </details>
+          `
+            : '';
+
+        return `
+          <div class="msg-item ${isUser ? 'user' : 'assistant'}">
+            <div class="msg-meta">
+              <span>${senderLabel}</span>
+              <span>${formatDate(msg.timestamp)}</span>
+            </div>
+            ${traceHTML}
+            <div class="msg-body">${escapeHTML(msg.content)}</div>
+          </div>
+        `;
+      }
+
       return {
         ICONS,
         escapeHTML,
@@ -1805,13 +1837,12 @@
         closeModal,
         confirmDialog,
         promptDialog,
-        renderThinkingSelector
+        renderThinkingSelector,
+        renderMessageBubbleHTML
       };
     })();
 
-    /* ========================================================================
-       MODULE 3: DuckGPTExplorer — File System Access API & Tree Explorer
-       ======================================================================== */
+    /* MODULE 3: DuckGPTExplorer — File System Access API & Tree Explorer */
     const DuckGPTExplorer = (() => {
       'use strict';
 
@@ -1963,9 +1994,7 @@
       };
     })();
 
-    /* ========================================================================
-       MODULE 4: DuckGPTApp — Navigation, Views, Workspaces, Agents & Settings
-       ======================================================================== */
+    /* MODULE 4: DuckGPTApp — Navigation, Views, Workspaces, Agents & Settings */
     (() => {
       'use strict';
 
@@ -1973,16 +2002,16 @@
         'ModuleLocal 1.0': {
           name: 'ModuleLocal 1.0',
           category: 'Standard Local Model',
-          availability: 'Local Series',
+          availability: 'Active Local Engine',
           badgeClass: 'badge-standard',
-          summary: 'Balanced local model for everyday structured tasks, navigation, and standard reasoning.'
+          summary: 'Modular local reasoning engine with natural language normalization, step-by-step math, code generation, and IndexedDB memory.'
         },
         'AtomicLocal 1.0': {
           name: 'AtomicLocal 1.0',
           category: 'Advanced Local Model',
-          availability: 'Local Series',
+          availability: 'Scheduled Next',
           badgeClass: 'badge-atomic',
-          summary: 'Higher-capability local model designed for complex code analysis, deeper multi-step evaluation, and demanding workspace tasks.'
+          summary: 'Higher-capability local model designed for deep multi-file workspace architecture and extended verification.'
         }
       };
 
@@ -2003,14 +2032,14 @@
       ];
 
       const FUTURE_LEARNING_MODULES = [
-        { name: 'Message Reader', desc: 'Parses incoming user prompts and workspace context.' },
-        { name: 'Problem Analyzer', desc: 'Decomposes task structure and selects reasoning depth.' },
-        { name: 'Memory Processor', desc: 'Formats structured facts for project-scoped memory.' },
-        { name: 'Learning Engine', desc: 'Future adaptive rule refinement (not active in v1.0).' },
-        { name: 'Response Engine', desc: 'Generates local model output once inference is integrated.' },
-        { name: 'Conversation Storage', desc: 'Persists local chat sessions and metadata.' },
-        { name: 'Memory Retrieval', desc: 'Queries relevant prior conversations and workspace context.' },
-        { name: 'Correction Engine', desc: 'Identifies user corrections across follow-up turns.' }
+        { name: 'Message Reader', desc: 'Parses incoming user prompts and normalizes slang/typos (Active in ModuleLocal 1.0).' },
+        { name: 'Problem Analyzer', desc: 'Decomposes task structure and selects reasoning depth (Active in ModuleLocal 1.0).' },
+        { name: 'Memory Processor', desc: 'Formats structured facts for project-scoped memory (Active in ModuleLocal 1.0).' },
+        { name: 'Learning Engine', desc: 'Adaptive fact storage & update pipeline (Active in ModuleLocal 1.0).' },
+        { name: 'Response Engine', desc: 'Streams local model output token-by-token (Active in ModuleLocal 1.0).' },
+        { name: 'Conversation Storage', desc: 'Persists local chat sessions and metadata (Active).' },
+        { name: 'Memory Retrieval', desc: 'Queries relevant prior facts and workspace context (Active in ModuleLocal 1.0).' },
+        { name: 'Correction Engine', desc: 'Identifies user corrections and updates stored knowledge (Active in ModuleLocal 1.0).' }
       ];
 
       const state = {
@@ -2020,6 +2049,7 @@
         activeWorkspaceTab: 'explorer',
         selectedAgentId: null,
         agentFilterWorkspaceId: 'all',
+        isGenerating: false,
 
         settings: {
           theme: 'dark',
@@ -2065,12 +2095,12 @@
               {
                 id: generateId('agent'),
                 name: 'Coding Agent',
-                model: 'AtomicLocal 1.0',
+                model: 'ModuleLocal 1.0',
                 thinkingLevel: 'Extra',
                 role: 'Coding & Programming',
                 instructions: 'Focus on clean modular architecture, debugging, and strict file safety.',
                 workspaceId: null,
-                activity: [{ text: 'Agent profile initialized (UI prototype)', timestamp: Date.now() }]
+                activity: [{ text: 'Agent profile initialized with ModuleLocal 1.0', timestamp: Date.now() }]
               },
               {
                 id: generateId('agent'),
@@ -2080,17 +2110,17 @@
                 role: 'Research & Analysis',
                 instructions: 'Synthesize technical documentation and organize structured project notes.',
                 workspaceId: null,
-                activity: [{ text: 'Agent profile initialized (UI prototype)', timestamp: Date.now() }]
+                activity: [{ text: 'Agent profile initialized with ModuleLocal 1.0', timestamp: Date.now() }]
               },
               {
                 id: generateId('agent'),
                 name: 'File Manager Agent',
-                model: 'AtomicLocal 1.0',
+                model: 'ModuleLocal 1.0',
                 thinkingLevel: 'Hard',
                 role: 'File Manager',
                 instructions: 'Assist with directory structure inspection inside authorized workspaces only.',
                 workspaceId: null,
-                activity: [{ text: 'Agent profile initialized (UI prototype)', timestamp: Date.now() }]
+                activity: [{ text: 'Agent profile initialized with ModuleLocal 1.0', timestamp: Date.now() }]
               }
             ];
 
@@ -2249,14 +2279,16 @@
           .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt))
           .slice(0, 4);
 
+        const engineLoaded = typeof ModuleLocalEngine !== 'undefined';
+
         container.innerHTML = `
           <div class="page-inner">
             <section class="hero-banner">
               <div>
-                <span class="badge badge-standard" style="margin-bottom:12px;">Local Series 1.0 · UI Foundation</span>
+                <span class="badge badge-standard" style="margin-bottom:12px;">Local Series 1.0 · ${engineLoaded ? 'ModuleLocal 1.0 Online' : 'Engine Files Missing'}</span>
                 <h1 class="hero-heading">Your local AI workspace.</h1>
                 <p class="hero-sub" style="margin-top:8px;">
-                  Modular desktop environment for local conversations, permission-scoped project workspaces, and independently configured AI agents.
+                  Modular desktop environment powered by local reasoning, persistent IndexedDB learning memory, permission-scoped workspaces, and independent AI agents.
                 </p>
               </div>
 
@@ -2266,7 +2298,7 @@
                   <div>
                     <h2 class="card-title">Chat Mode</h2>
                     <p class="card-subtitle" style="margin-top:4px;">
-                      Start a standard conversation with DuckGPT without requiring a project folder.
+                      Start a conversation with ModuleLocal 1.0 without requiring a project folder.
                     </p>
                   </div>
                 </button>
@@ -2285,9 +2317,9 @@
 
             <section class="stats-grid">
               <div class="stat-card">
-                <div class="stat-label">Available Local Models</div>
-                <div class="stat-value">2 Models</div>
-                <div class="form-hint">ModuleLocal 1.0 · AtomicLocal 1.0</div>
+                <div class="stat-label">Active Local Engine</div>
+                <div class="stat-value">ModuleLocal 1.0</div>
+                <div class="form-hint">${engineLoaded ? '8-module pipeline connected' : 'Check engine/ folder'}</div>
               </div>
               <div class="stat-card">
                 <div class="stat-label">Workspaces</div>
@@ -2302,7 +2334,7 @@
               <div class="stat-card">
                 <div class="stat-label">Conversations</div>
                 <div class="stat-value">${state.conversations.length}</div>
-                <div class="form-hint">Local UI storage</div>
+                <div class="form-hint">Local IndexedDB storage</div>
               </div>
             </section>
 
@@ -2310,9 +2342,9 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title">Local Series Models</h2>
-                  <p class="card-subtitle">Inference engines are scheduled for Phase 7 after UI approval.</p>
+                  <p class="card-subtitle">ModuleLocal 1.0 is active. AtomicLocal 1.0 is prepared for the next upgrade.</p>
                 </div>
-                <span class="badge badge-warning">UI Prototype · Engines Not Loaded</span>
+                <span class="badge badge-success">${engineLoaded ? 'ModuleLocal 1.0 Active' : 'Check engine/ path'}</span>
               </div>
               <div class="model-cards-grid">
                 ${Object.values(MODELS)
@@ -2324,7 +2356,7 @@
                       <span class="badge ${m.badgeClass}">${DuckGPTUI.escapeHTML(m.category)}</span>
                     </div>
                     <p class="form-hint">${DuckGPTUI.escapeHTML(m.summary)}</p>
-                    <div class="form-hint">Availability: ${DuckGPTUI.escapeHTML(m.availability)}</div>
+                    <div class="form-hint">Status: ${DuckGPTUI.escapeHTML(m.availability)}</div>
                   </div>
                 `
                   )
@@ -2411,7 +2443,7 @@
                 <div>
                   <h3 class="card-title">CHAT MODE</h3>
                   <p class="card-subtitle" style="margin-top:4px;">
-                    Normal conversation with DuckGPT. Includes model selector, independent thinking level selector, and local conversation history.
+                    Normal conversation with ModuleLocal 1.0. Includes model selector, independent thinking level selector, and local memory.
                   </p>
                 </div>
                 <div style="margin-top:auto;">
@@ -2482,7 +2514,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Conversation History</h2>
-                <p class="card-subtitle">Local conversation storage UI. Storing conversations does not perform model training.</p>
+                <p class="card-subtitle">Saved locally in IndexedDB. Use "Ingat..." in chat to store long-term facts.</p>
               </div>
               <button type="button" class="btn btn-primary" id="convNewChatBtn">
                 ${DuckGPTUI.ICONS.plus}
@@ -2565,32 +2597,20 @@
                     Selected Model: <strong>${DuckGPTUI.escapeHTML(chat.model)}</strong> · Thinking Level: <strong>${DuckGPTUI.escapeHTML(chat.thinkingLevel)}</strong>
                   </p>
                   <p class="form-hint">
-                    UI Prototype Phase: Messages sent below are stored in your local conversation thread. No AI inference engine is active yet.
+                    Coba ketik perhitungan matematika, minta buatkan kode, atau ketik <code>Ingat nama project saya adalah Duck Engine</code>.
                   </p>
                 </div>
               `
-                  : chat.messages
-                      .map(
-                        (msg) => `
-                    <div class="msg-item ${msg.role === 'user' ? 'user' : 'system-notice'}">
-                      <div class="msg-meta">
-                        <span>${msg.role === 'user' ? 'Local Operator' : `System Notice · ${DuckGPTUI.escapeHTML(msg.model)} (${DuckGPTUI.escapeHTML(msg.thinkingLevel)})`}</span>
-                        <span>${DuckGPTUI.formatDate(msg.timestamp)}</span>
-                      </div>
-                      <div class="msg-body">${DuckGPTUI.escapeHTML(msg.content)}</div>
-                    </div>
-                  `
-                      )
-                      .join('')
+                  : chat.messages.map((msg) => DuckGPTUI.renderMessageBubbleHTML(msg)).join('')
               }
             </div>
 
             <div class="chat-composer">
               <div class="composer-inner">
-                <textarea id="chatPromptInput" class="composer-textarea" rows="1" placeholder="Enter message to test conversation UI..."></textarea>
-                <button type="button" class="btn btn-primary" id="chatSendBtn">
+                <textarea id="chatPromptInput" class="composer-textarea" rows="1" placeholder="Tulis pesan untuk ModuleLocal 1.0..."></textarea>
+                <button type="button" class="btn btn-primary" id="chatSendBtn" ${state.isGenerating ? 'disabled' : ''}>
                   ${DuckGPTUI.ICONS.send}
-                  <span>Send</span>
+                  <span>${state.isGenerating ? 'Thinking...' : 'Send'}</span>
                 </button>
               </div>
             </div>
@@ -2619,8 +2639,10 @@
 
         const inputEl = document.getElementById('chatPromptInput');
         const sendMessage = async () => {
+          if (state.isGenerating) return;
           const text = inputEl.value.trim();
           if (!text) return;
+          inputEl.value = '';
 
           if (chat.messages.length === 0 && chat.title.startsWith('Conversation ')) {
             chat.title = text.length > 36 ? `${text.slice(0, 36)}...` : text;
@@ -2634,18 +2656,64 @@
             timestamp: Date.now()
           });
 
-          chat.messages.push({
+          const assistantMsg = {
             id: generateId('msg'),
-            role: 'system',
+            role: 'assistant',
             model: chat.model,
             thinkingLevel: chat.thinkingLevel,
-            content: `Message recorded in local conversation storage.\nEngine (${chat.model}, Thinking: ${chat.thinkingLevel}) is not connected in this UI-first prototype phase.`,
+            thinkingTrace: [],
+            content: 'Analyzing prompt...',
             timestamp: Date.now()
-          });
-
-          chat.updatedAt = Date.now();
-          if (state.settings.persistConversations) await DuckGPTDB.put('conversations', chat);
+          };
+          chat.messages.push(assistantMsg);
+          state.isGenerating = true;
           renderChatPage(container);
+
+          try {
+            if (chat.model === 'ModuleLocal 1.0' && typeof ModuleLocalEngine !== 'undefined') {
+              await ModuleLocalEngine.streamGenerate(
+                text,
+                {
+                  thinkingLevel: chat.thinkingLevel,
+                  history: chat.messages.slice(0, -1)
+                },
+                {
+                  onToken: (partialText, meta) => {
+                    assistantMsg.content = partialText;
+                    assistantMsg.thinkingTrace = meta.thinkingTrace;
+                    const threadEl = document.getElementById('chatThread');
+                    const lastBody = threadEl && threadEl.querySelector('.msg-item:last-child .msg-body');
+                    if (lastBody) lastBody.textContent = partialText;
+                    if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
+                  },
+                  onComplete: async (finalOut) => {
+                    assistantMsg.content = finalOut.answer;
+                    assistantMsg.thinkingTrace = finalOut.thinkingTrace;
+                    state.isGenerating = false;
+                    chat.updatedAt = Date.now();
+                    if (state.settings.persistConversations) await DuckGPTDB.put('conversations', chat);
+                    renderChatPage(container);
+                  }
+                }
+              );
+            } else if (typeof ModuleLocalEngine === 'undefined') {
+              assistantMsg.content = 'File engine belum terbaca. Pastikan folder "engine/" berisi ml-reader.js, ml-memory.js, ml-reasoner.js, dan modulelocal-1.0.js berada satu folder dengan index.html.';
+              state.isGenerating = false;
+              chat.updatedAt = Date.now();
+              if (state.settings.persistConversations) await DuckGPTDB.put('conversations', chat);
+              renderChatPage(container);
+            } else {
+              assistantMsg.content = `${chat.model} belum diaktifkan. Pilih "ModuleLocal 1.0" pada dropdown Model di atas untuk menjalankan AI lokal.`;
+              state.isGenerating = false;
+              chat.updatedAt = Date.now();
+              if (state.settings.persistConversations) await DuckGPTDB.put('conversations', chat);
+              renderChatPage(container);
+            }
+          } catch (err) {
+            assistantMsg.content = `Terjadi kesalahan pada engine lokal: ${err.message}`;
+            state.isGenerating = false;
+            renderChatPage(container);
+          }
         };
 
         document.getElementById('chatSendBtn').onclick = sendMessage;
@@ -2700,7 +2768,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Project Workspaces</h2>
-                <p class="card-subtitle">Each workspace isolates its local project folder, chat history, agents, and memory schema.</p>
+                <p class="card-subtitle">Each workspace isolates its local project folder, chat history, agents, and memory scope.</p>
               </div>
               <button type="button" class="btn btn-primary" id="wsCreateNewBtn">
                 ${DuckGPTUI.ICONS.plus}
@@ -2839,14 +2907,10 @@
             name: wsName,
             folderName: pickedHandle ? pickedHandle.name : null,
             accessMode: 'readonly',
+            thinkingLevel: state.settings.defaultThinking,
             createdAt: Date.now(),
             updatedAt: Date.now(),
-            messages: [],
-            memorySchema: {
-              projectContextNotes: [],
-              indexedPathsCount: 0,
-              status: 'UI Structure Prepared (Inactive)'
-            }
+            messages: []
           };
 
           state.workspaces.unshift(ws);
@@ -3338,14 +3402,19 @@
 
       function renderWorkspaceChatTab(wsBody, ws) {
         const messages = ws.messages || [];
+        const wsThinking = ws.thinkingLevel || state.settings.defaultThinking;
 
         wsBody.innerHTML = `
           <div class="chat-shell" style="width:100%;">
             <div class="chat-config-bar">
-              <div class="form-hint">
-                Workspace-scoped conversation · Logically separated from other workspaces and global chats.
+              <div class="chat-config-controls">
+                <span class="badge badge-standard">${DuckGPTUI.escapeHTML(ws.name)}</span>
+                <span class="form-hint">Thinking:</span>
+                <div style="width:240px;">
+                  ${DuckGPTUI.renderThinkingSelector(wsThinking, 'data-ws-thinking')}
+                </div>
               </div>
-              <span class="badge badge-standard">${DuckGPTUI.escapeHTML(ws.name)}</span>
+              <span class="form-hint">Workspace-isolated memory & file context</span>
             </div>
 
             <div id="wsChatThread" class="chat-thread">
@@ -3355,41 +3424,39 @@
                 <div class="chat-empty-state">
                   <div class="brand-logo" style="width:42px;height:42px;">${DuckGPTUI.ICONS.chat}</div>
                   <h3 class="card-title">${DuckGPTUI.escapeHTML(ws.name)} — Workspace Chat</h3>
-                  <p class="form-hint">Messages sent here belong exclusively to this workspace.</p>
+                  <p class="form-hint">Coba tanya: <code>Analisis struktur file workspace ini</code> atau gunakan perintah <code>Ingat...</code> khusus untuk project ini.</p>
                 </div>
               `
-                  : messages
-                      .map(
-                        (m) => `
-                    <div class="msg-item ${m.role === 'user' ? 'user' : 'system-notice'}">
-                      <div class="msg-meta">
-                        <span>${m.role === 'user' ? 'Local Operator' : 'Workspace Prototype Notice'}</span>
-                        <span>${DuckGPTUI.formatDate(m.timestamp)}</span>
-                      </div>
-                      <div class="msg-body">${DuckGPTUI.escapeHTML(m.content)}</div>
-                    </div>
-                  `
-                      )
-                      .join('')
+                  : messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m)).join('')
               }
             </div>
 
             <div class="chat-composer">
               <div class="composer-inner">
-                <textarea id="wsChatInput" class="composer-textarea" rows="1" placeholder="Send message in ${DuckGPTUI.escapeHTML(ws.name)}..."></textarea>
-                <button type="button" class="btn btn-primary" id="wsChatSendBtn">
+                <textarea id="wsChatInput" class="composer-textarea" rows="1" placeholder="Tulis pesan di workspace ${DuckGPTUI.escapeHTML(ws.name)}..."></textarea>
+                <button type="button" class="btn btn-primary" id="wsChatSendBtn" ${state.isGenerating ? 'disabled' : ''}>
                   ${DuckGPTUI.ICONS.send}
-                  <span>Send</span>
+                  <span>${state.isGenerating ? 'Thinking...' : 'Send'}</span>
                 </button>
               </div>
             </div>
           </div>
         `;
 
+        wsBody.querySelectorAll('[data-ws-thinking]').forEach((btn) => {
+          btn.onclick = async () => {
+            ws.thinkingLevel = btn.getAttribute('data-ws-thinking');
+            await DuckGPTDB.put('workspaces', ws);
+            renderWorkspaceChatTab(wsBody, ws);
+          };
+        });
+
         const inputEl = document.getElementById('wsChatInput');
         const sendWsMsg = async () => {
+          if (state.isGenerating) return;
           const text = inputEl.value.trim();
           if (!text) return;
+          inputEl.value = '';
           if (!ws.messages) ws.messages = [];
 
           ws.messages.push({
@@ -3398,16 +3465,67 @@
             content: text,
             timestamp: Date.now()
           });
-          ws.messages.push({
-            id: generateId('wmsg'),
-            role: 'system',
-            content: `Stored in "${ws.name}" workspace log. Local inference engine is not active in the UI-first phase.`,
-            timestamp: Date.now()
-          });
 
-          ws.updatedAt = Date.now();
-          await DuckGPTDB.put('workspaces', ws);
+          const assistantMsg = {
+            id: generateId('wmsg'),
+            role: 'assistant',
+            model: 'ModuleLocal 1.0',
+            thinkingLevel: wsThinking,
+            thinkingTrace: [],
+            content: 'Analyzing workspace context...',
+            timestamp: Date.now()
+          };
+          ws.messages.push(assistantMsg);
+          state.isGenerating = true;
           renderWorkspaceChatTab(wsBody, ws);
+
+          const flatFiles = [];
+          const walkTree = (nodes) => {
+            for (const n of nodes) {
+              flatFiles.push(n.kind === 'directory' ? `${n.path}/` : n.path);
+              if (n.children && n.children.length > 0) walkTree(n.children);
+            }
+          };
+          walkTree(state.explorer.tree);
+
+          if (typeof ModuleLocalEngine !== 'undefined') {
+            await ModuleLocalEngine.streamGenerate(
+              text,
+              {
+                thinkingLevel: wsThinking,
+                history: ws.messages.slice(0, -1),
+                workspaceInfo: {
+                  id: ws.id,
+                  name: ws.name,
+                  folderName: ws.folderName,
+                  accessMode: ws.accessMode,
+                  files: flatFiles
+                }
+              },
+              {
+                onToken: (partialText, meta) => {
+                  assistantMsg.content = partialText;
+                  assistantMsg.thinkingTrace = meta.thinkingTrace;
+                  const threadEl = document.getElementById('wsChatThread');
+                  const lastBody = threadEl && threadEl.querySelector('.msg-item:last-child .msg-body');
+                  if (lastBody) lastBody.textContent = partialText;
+                  if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
+                },
+                onComplete: async (finalOut) => {
+                  assistantMsg.content = finalOut.answer;
+                  assistantMsg.thinkingTrace = finalOut.thinkingTrace;
+                  state.isGenerating = false;
+                  ws.updatedAt = Date.now();
+                  await DuckGPTDB.put('workspaces', ws);
+                  renderWorkspaceChatTab(wsBody, ws);
+                }
+              }
+            );
+          } else {
+            assistantMsg.content = 'ModuleLocal 1.0 belum terbaca. Pastikan folder engine/ sudah sejajar dengan index.html.';
+            state.isGenerating = false;
+            renderWorkspaceChatTab(wsBody, ws);
+          }
         };
 
         document.getElementById('wsChatSendBtn').onclick = sendWsMsg;
@@ -3417,6 +3535,9 @@
             sendWsMsg();
           }
         };
+
+        const thread = document.getElementById('wsChatThread');
+        thread.scrollTop = thread.scrollHeight;
       }
 
       function renderWorkspaceAgentsTab(wsBody, ws) {
@@ -3474,14 +3595,14 @@
 
               <div class="card" style="display:flex;flex-direction:column;gap:10px;">
                 <div class="card-header" style="margin-bottom:0;">
-                  <h3 class="card-title">Project-Specific Memory Structure</h3>
-                  <span class="badge">UI Schema Only</span>
+                  <h3 class="card-title">Project-Specific Memory Partition</h3>
+                  <span class="badge badge-success">Active Scope</span>
                 </div>
                 <p class="card-subtitle">
-                  Isolated memory namespace reserved for "${DuckGPTUI.escapeHTML(ws.name)}". No automatic background learning is active in v1.0.
+                  Isolated memory namespace for "${DuckGPTUI.escapeHTML(ws.name)}". Facts saved in this workspace will not leak to other workspaces.
                 </p>
                 <div class="module-box">
-                  <div class="form-hint">Namespace ID: <code>mem_${DuckGPTUI.escapeHTML(ws.id)}</code></div>
+                  <div class="form-hint">Namespace ID: <code>ws_${DuckGPTUI.escapeHTML(ws.id)}</code></div>
                   <div class="form-hint">Isolation Scope: Strict per-workspace partition</div>
                 </div>
               </div>
@@ -3953,7 +4074,7 @@
       }
 
       /* ======================================================================
-         SETTINGS & FUTURE LEARNING ARCHITECTURE
+         SETTINGS & LEARNING SYSTEM ARCHITECTURE
          ====================================================================== */
 
       function renderSettingsPage(container) {
@@ -4014,7 +4135,7 @@
               <div class="list-row">
                 <div>
                   <div style="font-weight:600;">Persist Normal Conversations in IndexedDB</div>
-                  <div class="form-hint">Stores conversation metadata locally. Conversation storage is not neural-network training.</div>
+                  <div class="form-hint">Stores conversation metadata locally.</div>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" id="togglePersistConvBtn">
                   ${state.settings.persistConversations ? 'Enabled' : 'Disabled'}
@@ -4036,17 +4157,17 @@
                 <span class="badge badge-danger">Not Available</span>
               </div>
               <p class="card-subtitle">
-                Cloud AI models and remote sync are unavailable in DuckGPT Local Series 1.0. All configured workspaces and agents operate strictly on local browser storage.
+                Cloud AI models and remote sync are unavailable in DuckGPT Local Series 1.0. All processing runs locally in your browser.
               </p>
             </section>
 
             <section class="card" style="display:flex;flex-direction:column;gap:12px;">
               <div class="card-header" style="margin-bottom:0;">
                 <div>
-                  <h2 class="card-title">Learning System Architecture (Future Preparation)</h2>
-                  <p class="card-subtitle">Planned modular pipeline for Phase 7+. Inactive in current UI prototype.</p>
+                  <h2 class="card-title">ModuleLocal 1.0 Pipeline Architecture</h2>
+                  <p class="card-subtitle">Active modular inference and local learning components.</p>
                 </div>
-                <span class="badge">Architecture Blueprint</span>
+                <span class="badge badge-success">8 Modules Active</span>
               </div>
 
               <div class="modules-grid">
@@ -4055,7 +4176,7 @@
                   <div class="module-box">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                       <strong style="font-size:13px;">${DuckGPTUI.escapeHTML(mod.name)}</strong>
-                      <span class="badge">Planned</span>
+                      <span class="badge badge-standard">Active</span>
                     </div>
                     <span class="form-hint">${DuckGPTUI.escapeHTML(mod.desc)}</span>
                   </div>
@@ -4099,7 +4220,7 @@
 
         document.getElementById('resetPrototypeDataBtn').onclick = async () => {
           const ok = await DuckGPTUI.confirmDialog({
-            title: 'Reset All Local Prototype Data',
+            title: 'Reset All Local Data',
             message: 'Clear all workspaces, directory handle references, conversations, and custom agents from IndexedDB?',
             confirmLabel: 'Reset Everything'
           });
