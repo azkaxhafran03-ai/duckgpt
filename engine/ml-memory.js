@@ -1,182 +1,167 @@
 /**
- * ModuleLocal 1.0 — File 2: Memory Processor, Retrieval, Correction & Learning Engine
- * Stores user facts, corrections, and project-scoped notes in IndexedDB.
- * Strictly isolates Workspace memory from Global Chat memory.
+ * ModuleLocal 1.0 — File 2: IndexedDB Persistent Memory & Self-Learning Store
  */
 
 const MLMemory = (() => {
   'use strict';
 
-  const MEM_DB_NAME = 'DuckGPT_ModuleLocal_Memory_1_0';
-  const MEM_DB_VERSION = 1;
-  let memDb = null;
+  const DB_NAME = 'ModuleLocal_Memory_DB';
+  const DB_VERSION = 2;
+  let dbInstance = null;
 
   function openMemDB() {
-    if (memDb) return Promise.resolve(memDb);
-
+    if (dbInstance) return Promise.resolve(dbInstance);
     return new Promise((resolve, reject) => {
-      if (!('indexedDB' in window)) {
-        reject(new Error('IndexedDB unavailable for MLMemory.'));
-        return;
-      }
-
-      const req = indexedDB.open(MEM_DB_NAME, MEM_DB_VERSION);
-
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('facts')) {
-          const store = db.createObjectStore('facts', { keyPath: 'id' });
-          store.createIndex('scope', 'scope', { unique: false });
+          db.createObjectStore('facts', { keyPath: 'id' });
         }
-        if (!db.objectStoreNames.contains('corrections')) {
-          db.createObjectStore('corrections', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('learnedAnimals')) {
+          db.createObjectStore('learnedAnimals', { keyPath: 'key' });
         }
       };
-
       req.onsuccess = (e) => {
-        memDb = e.target.result;
-        resolve(memDb);
+        dbInstance = e.target.result;
+        resolve(dbInstance);
       };
-
       req.onerror = () => reject(req.error);
     });
   }
 
-  async function getAllFromStore(storeName) {
-    const db = await openMemDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(storeName, 'readonly');
-      const store = tx.objectStore(storeName);
-      const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function putToStore(storeName, record) {
-    const db = await openMemDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(storeName, 'readwrite');
-      const store = tx.objectStore(storeName);
-      const req = store.put(record);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  function extractKeyValue(text) {
-    const cleaned = text
-      .replace(/^(tolong\s+)?(ingat|catat|simpan|hafalkan|remember|note)(\s+bahwa|\s+kalau|\s+that)?\s*/i, '')
+  function parseFactTriple(rawText) {
+    const cleaned = String(rawText || '')
+      .replace(/^(?:tolong\s+)?(?:ingat(?:\s+bahwa)?|catat|simpan|hafalkan|remember)\s+/i, '')
+      .replace(/[.!?]+$/, '')
       .trim();
 
-    // Pola "X adalah Y" / "X = Y" / "X itu Y"
-    const kvMatch = cleaned.match(/^(.+?)\s+(?:adalah|itu|merupakan|is|are|=|:)\s+(.+)$/i);
-    if (kvMatch) {
+    const adalahMatch = cleaned.match(/^(.+?)\s+(?:adalah|ialah|yaitu|=|:)\s+(.+)$/i);
+    if (adalahMatch) {
       return {
-        key: kvMatch[1].trim().toLowerCase(),
-        value: kvMatch[2].trim(),
+        key: adalahMatch[1].toLowerCase().trim(),
+        value: adalahMatch[2].trim(),
         rawFact: cleaned
       };
     }
 
     return {
-      key: cleaned.slice(0, 40).toLowerCase(),
+      key: cleaned.toLowerCase().slice(0, 32),
       value: cleaned,
       rawFact: cleaned
     };
   }
 
-  /**
-   * Menyimpan fakta baru ke memori terisolasi (global atau per-workspace)
-   */
   async function learnFact(rawText, scope = 'global') {
-    const parsed = extractKeyValue(rawText);
-    if (!parsed.rawFact) return null;
-
-    const allFacts = await getAllFromStore('facts');
-    // Cek jika key yang sama sudah ada di scope yang sama -> perbarui (update)
-    const existing = allFacts.find(
-      (f) => f.scope === scope && f.key === parsed.key
-    );
-
+    const db = await openMemDB();
+    const parsed = parseFactTriple(rawText);
+    const id = `${scope}::${parsed.key}`;
     const record = {
-      id: existing ? existing.id : `fact_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id,
       scope,
       key: parsed.key,
       value: parsed.value,
       rawFact: parsed.rawFact,
-      updatedAt: Date.now(),
-      hits: existing ? (existing.hits || 0) + 1 : 1
+      updatedAt: Date.now()
     };
 
-    await putToStore('facts', record);
-    return record;
-  }
-
-  /**
-   * Correction Engine: Mencatat koreksi user & memperbarui fakta yang keliru
-   */
-  async function recordCorrection(rawCorrection, previousAssistantMsg = '', scope = 'global') {
-    const cleaned = rawCorrection
-      .replace(/^(salah|bukan|keliru|wrong|incorrect|no)[,.\s!]*/i, '')
-      .replace(/^(harusnya|seharusnya|yang benar|maksud saya|actually)[,:\s]*/i, '')
-      .trim();
-
-    const learned = await learnFact(cleaned, scope);
-
-    const corrRecord = {
-      id: `corr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      scope,
-      previousOutput: previousAssistantMsg.slice(0, 200),
-      correctionText: cleaned,
-      timestamp: Date.now()
-    };
-
-    await putToStore('corrections', corrRecord);
-    return { correction: corrRecord, updatedFact: learned };
-  }
-
-  /**
-   * Memory Retrieval: Mengambil fakta relevan berdasarkan kata kunci prompt & scope aktif
-   */
-  async function retrieveRelevant(queryText, scope = 'global', limit = 5) {
-    const allFacts = await getAllFromStore('facts');
-    const scopedFacts = allFacts.filter((f) => f.scope === scope);
-    if (scopedFacts.length === 0) return [];
-
-    const queryTokens = queryText
-      .toLowerCase()
-      .split(/\W+/)
-      .filter((w) => w.length > 2);
-
-    const scored = scopedFacts.map((fact) => {
-      const hay = `${fact.key} ${fact.value} ${fact.rawFact}`.toLowerCase();
-      let score = 0;
-      for (const tok of queryTokens) {
-        if (hay.includes(tok)) score += 2;
-      }
-      return { fact, score };
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('facts', 'readwrite');
+      tx.objectStore('facts').put(record);
+      tx.oncomplete = () => resolve(record);
+      tx.onerror = () => reject(tx.error);
     });
-
-    return scored
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score || b.fact.updatedAt - a.fact.updatedAt)
-      .slice(0, limit)
-      .map((item) => item.fact);
   }
 
   async function listFacts(scope = 'global') {
-    const allFacts = await getAllFromStore('facts');
-    return allFacts
-      .filter((f) => f.scope === scope)
-      .sort((a, b) => b.updatedAt - a.updatedAt);
+    const db = await openMemDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction('facts', 'readonly').objectStore('facts').getAll();
+      req.onsuccess = () => {
+        const all = req.result || [];
+        resolve(all.filter((item) => item.scope === scope || item.scope === 'global'));
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function retrieveRelevant(queryText, scope = 'global', limit = 4) {
+    const facts = await listFacts(scope);
+    const words = String(queryText || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length >= 3);
+
+    if (words.length === 0) return facts.slice(0, limit);
+
+    return facts
+      .map((f) => {
+        const hay = `${f.key} ${f.value}`.toLowerCase();
+        let score = 0;
+        for (const w of words) {
+          if (hay.includes(w)) score++;
+        }
+        return { fact: f, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((x) => x.fact);
+  }
+
+  async function recordCorrection(correctionText, lastAssistantReply, scope = 'global') {
+    const cleaned = correctionText
+      .replace(/^(?:salah|bukan|keliru|yang benar|harusnya|seharusnya|maksudku|maksud saya)[,\s]*/i, '')
+      .trim();
+    if (!cleaned) return null;
+    const updatedFact = await learnFact(cleaned, scope);
+    return { updatedFact, previousReply: lastAssistantReply };
+  }
+
+  async function saveLearnedAnimal(animalKey, animalName, ciriText) {
+    const db = await openMemDB();
+    const record = {
+      key: String(animalKey || animalName).toLowerCase(),
+      nama: animalName,
+      ciri: ciriText,
+      updatedAt: Date.now()
+    };
+
+    if (typeof LibAnimals !== 'undefined') {
+      LibAnimals.updateAnimalTraits(record.key, record.nama, record.ciri);
+    }
+
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('learnedAnimals', 'readwrite');
+      tx.objectStore('learnedAnimals').put(record);
+      tx.oncomplete = () => resolve(record);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function syncAllLearnedAnimalsToLibrary() {
+    if (typeof LibAnimals === 'undefined') return;
+    const db = await openMemDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction('learnedAnimals', 'readonly').objectStore('learnedAnimals').getAll();
+      req.onsuccess = () => {
+        const list = req.result || [];
+        for (const item of list) {
+          LibAnimals.updateAnimalTraits(item.key, item.nama, item.ciri);
+        }
+        resolve(list.length);
+      };
+      req.onerror = () => reject(req.error);
+    });
   }
 
   return {
     openMemDB,
     learnFact,
-    recordCorrection,
+    listFacts,
     retrieveRelevant,
-    listFacts
+    recordCorrection,
+    saveLearnedAnimal,
+    syncAllLearnedAnimalsToLibrary
   };
 })();
