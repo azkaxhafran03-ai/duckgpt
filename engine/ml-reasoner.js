@@ -1,7 +1,5 @@
 /**
- * ModuleLocal 1.0 — File 3: Natural Response & Logic Reasoner
- * Selects context-aware, non-repetitive, natural Indonesian/English replies
- * without formatting symbols.
+ * ModuleLocal 1.0 — File 3: Natural Response & Compositional App Reasoner
  */
 
 const MLReasoner = (() => {
@@ -34,9 +32,7 @@ const MLReasoner = (() => {
     });
 
     const tokens = tokenizeMath(expr);
-    if (!tokens || tokens.length === 0) {
-      throw new Error('Ekspresi matematika tidak valid.');
-    }
+    if (!tokens || tokens.length === 0) throw new Error('Ekspresi matematika tidak valid.');
 
     let pos = 0;
     const peek = () => tokens[pos] || null;
@@ -59,9 +55,7 @@ const MLReasoner = (() => {
       while (peek() === '*' || peek() === '/' || peek() === '%') {
         const op = consume();
         const right = parsePower();
-        if ((op === '/' || op === '%') && right === 0) {
-          throw new Error('Tidak bisa membagi dengan nol.');
-        }
+        if ((op === '/' || op === '%') && right === 0) throw new Error('Tidak bisa membagi dengan nol.');
         const prev = left;
         if (op === '*') left = left * right;
         else if (op === '/') left = left / right;
@@ -84,14 +78,8 @@ const MLReasoner = (() => {
     }
 
     function parseUnary() {
-      if (peek() === '+') {
-        consume();
-        return parseUnary();
-      }
-      if (peek() === '-') {
-        consume();
-        return -parseUnary();
-      }
+      if (peek() === '+') { consume(); return parseUnary(); }
+      if (peek() === '-') { consume(); return -parseUnary(); }
       return parsePrimary();
     }
 
@@ -100,9 +88,7 @@ const MLReasoner = (() => {
       if (tok === '(') {
         consume();
         const val = parseExpr();
-        if (consume() !== ')') {
-          throw new Error('Kurung tutup tidak ditemukan.');
-        }
+        if (consume() !== ')') throw new Error('Kurung tutup tidak ditemukan.');
         return val;
       }
       if (typeof tok === 'number' && !Number.isNaN(tok)) {
@@ -113,15 +99,9 @@ const MLReasoner = (() => {
     }
 
     const result = parseExpr();
-    if (pos !== tokens.length) {
-      throw new Error('Format perhitungan kurang tepat.');
-    }
+    if (pos !== tokens.length) throw new Error('Format perhitungan kurang tepat.');
 
-    return {
-      result,
-      formattedResult: formatNumber(result),
-      steps
-    };
+    return { result, formattedResult: formatNumber(result), steps };
   }
 
   function tokenizeMath(expr) {
@@ -129,25 +109,12 @@ const MLReasoner = (() => {
     let i = 0;
     while (i < expr.length) {
       const ch = expr[i];
-      if (/\s/.test(ch)) {
-        i++;
-        continue;
-      }
-      if (expr.slice(i, i + 2) === '**') {
-        tokens.push('**');
-        i += 2;
-        continue;
-      }
-      if ('+-*/%()'.includes(ch)) {
-        tokens.push(ch);
-        i++;
-        continue;
-      }
+      if (/\s/.test(ch)) { i++; continue; }
+      if (expr.slice(i, i + 2) === '**') { tokens.push('**'); i += 2; continue; }
+      if ('+-*/%()'.includes(ch)) { tokens.push(ch); i++; continue; }
       if (/[0-9.]/.test(ch)) {
         let numStr = '';
-        while (i < expr.length && /[0-9.]/.test(expr[i])) {
-          numStr += expr[i++];
-        }
+        while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
         const parsed = parseFloat(numStr);
         if (Number.isNaN(parsed)) return null;
         tokens.push(parsed);
@@ -164,83 +131,8 @@ const MLReasoner = (() => {
     return Number(n.toFixed(6)).toString();
   }
 
-  function generateCodeResponse(packet) {
-    const q = packet.normalized.toLowerCase();
-    const lang = packet.entities.codeLang || 'javascript';
-
-    if (lang === 'html' || /\b(tombol|button|kartu|card|navbar|form|tabel|table|website|halaman)\b/.test(q)) {
-      return (
-        'Ini contoh struktur HTML dan CSS yang langsung bisa kamu jalankan:\n\n' +
-        '<!DOCTYPE html>\n' +
-        '<html lang="id">\n' +
-        '<head>\n' +
-        '  <meta charset="UTF-8" />\n' +
-        '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n' +
-        '  <title>Komponen UI</title>\n' +
-        '  <style>\n' +
-        '    body { margin: 0; font-family: system-ui, sans-serif; background: #09090b; color: #fafafa; display: grid; place-items: center; min-height: 100vh; }\n' +
-        '    .panel { width: min(420px, 92vw); padding: 24px; border-radius: 14px; background: #121216; border: 1px solid #27272a; }\n' +
-        '    .btn { margin-top: 14px; padding: 10px 16px; border: 0; border-radius: 8px; background: #fafafa; color: #09090b; font-weight: 600; cursor: pointer; }\n' +
-        '  </style>\n' +
-        '</head>\n' +
-        '<body>\n' +
-        '  <div class="panel">\n' +
-        '    <h2>Halo Dunia</h2>\n' +
-        '    <p>Komponen siap pakai.</p>\n' +
-        '    <button class="btn" id="actionBtn">Klik Saya</button>\n' +
-        '  </div>\n' +
-        '  <script>\n' +
-        '    document.getElementById("actionBtn").addEventListener("click", () => {\n' +
-        '      alert("Berhasil!");\n' +
-        '    });\n' +
-        '  </script>\n' +
-        '</body>\n' +
-        '</html>'
-      );
-    }
-
-    if (lang === 'gdscript' || /\b(godot|player|gerak|movement|kamera|camera|3d)\b/.test(q)) {
-      return (
-        'Ini skrip GDScript dasar untuk gerak karakter 3D di Godot 4:\n\n' +
-        'extends CharacterBody3D\n\n' +
-        '@export var speed: float = 5.5\n' +
-        '@export var jump_velocity: float = 4.5\n' +
-        'var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")\n\n' +
-        'func _physics_process(delta: float) -> void:\n' +
-        '\tif not is_on_floor():\n' +
-        '\t\tvelocity.y -= gravity * delta\n\n' +
-        '\tif Input.is_action_just_pressed("ui_accept") and is_on_floor():\n' +
-        '\t\tvelocity.y = jump_velocity\n\n' +
-        '\tvar input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")\n' +
-        '\tvar direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()\n\n' +
-        '\tif direction:\n' +
-        '\t\tvelocity.x = direction.x * speed\n' +
-        '\t\tvelocity.z = direction.z * speed\n' +
-        '\telse:\n' +
-        '\t\tvelocity.x = move_toward(velocity.x, 0, speed)\n' +
-        '\t\tvelocity.z = move_toward(velocity.z, 0, speed)\n\n' +
-        '\tmove_and_slide()'
-      );
-    }
-
-    return (
-      'Ini kerangka fungsi JavaScript yang bersih dan siap dipakai:\n\n' +
-      'function processData(items = []) {\n' +
-      '  if (!Array.isArray(items)) return [];\n' +
-      '  return items\n' +
-      '    .filter((item) => item != null)\n' +
-      '    .map((item, index) => ({\n' +
-      '      id: index + 1,\n' +
-      '      value: String(item).trim()\n' +
-      '    }));\n' +
-      '}'
-    );
-  }
-
   function findStoredUserName(allFacts = []) {
-    const found = allFacts.find(
-      (f) => f.key === 'nama user' || f.key === 'nama saya' || f.key === 'nama'
-    );
+    const found = allFacts.find((f) => f.key === 'nama user' || f.key === 'nama saya' || f.key === 'nama');
     return found ? found.value : null;
   }
 
@@ -255,106 +147,110 @@ const MLReasoner = (() => {
     const knownUserName = findStoredUserName(allScopedFacts) || findStoredUserName(memories);
     const callName = knownUserName ? ` ${knownUserName}` : '';
     let answer = '';
+    let nextPendingAction = null;
 
-    // 1. Perkenalan nama user ("halo aku azka", "namaku azka")
-    if (packet.intent === 'user_intro') {
+    if (options.learnedAnimalResult) {
+      const la = options.learnedAnimalResult;
+      answer = `Terima kasih${callName}! Ciri-ciri ${la.nama} sudah saya pelajari dan simpan ke library:\n${la.ciri}\n\nSekarang kalau kamu tanya tentang ${la.nama} lagi, saya sudah tahu.`;
+    }
+    else if (options.customizedAppResult) {
+      const app = options.customizedAppResult;
+      answer = `Siap${callName}, ${app.title} sudah saya perbarui sesuai permintaanmu:\n\n${app.code}\n\nKalau masih ada yang mau diubah lagi, tinggal bilang saja.`;
+    }
+    else if (packet.intent === 'user_intro') {
       const name = packet.entities.userName;
       answer = pickFreshReply(
         [
-          `Halo ${name}! Senang kenalan sama kamu. Ada yang mau kita obrolin atau kerjain hari ini?`,
-          `Hai ${name}, salam kenal! Nama kamu sudah saya simpan. Mau ngobrol santai atau lagi ngerjain proyek sesuatu?`
+          `Halo ${name}! Senang kenalan sama kamu. Nama kamu sudah saya simpan. Ada yang mau kita kerjain hari ini?`,
+          `Hai ${name}, salam kenal! Sekarang saya sudah ingat nama kamu. Mau bahas atau bikin apa nih?`
         ],
         history
       );
     }
-    // 2. Tanya nama sendiri ("siapa nama ku", "namaku siapa", "aku siapa")
     else if (packet.intent === 'ask_user_name') {
-      if (knownUserName) {
-        answer = pickFreshReply(
-          [
-            `Nama kamu ${knownUserName}.`,
-            `Kamu ${knownUserName}, tentu masih ingat dong.`,
-            `Nama kamu ${knownUserName}. Ada yang bisa saya bantu?`
-          ],
-          history
-        );
+      answer = knownUserName
+        ? `Nama kamu ${knownUserName}.`
+        : 'Kamu belum kasih tahu nama kamu. Kenalan dulu aja, tinggal ketik misalnya: halo aku Azka.';
+    }
+    else if (packet.intent === 'build_app' && typeof LibCoding !== 'undefined') {
+      const built = LibCoding.analyzeAndBuildApp(packet.entities.buildTopic, packet.raw);
+      answer = `Siap${callName}, ${built.title} sudah saya buatkan di bawah ini:\n\n${built.code}\n\n${built.followUpQuestion}`;
+      nextPendingAction = {
+        type: 'customize_app',
+        archetype: built.archetype,
+        subType: built.subType,
+        title: built.title
+      };
+    }
+    else if (packet.intent === 'animal_query' && packet.entities.animalMatches.length > 0) {
+      const animal = packet.entities.animalMatches[0];
+      if (animal.ciri) {
+        answer = [
+          `Hewan: ${animal.nama}`,
+          animal.jenis ? `Jenis: ${animal.jenis}` : null,
+          animal.habitat ? `Habitat: ${animal.habitat}` : null,
+          animal.makanan ? `Makanan: ${animal.makanan}` : null,
+          `Ciri-ciri: ${animal.ciri}`
+        ]
+          .filter(Boolean)
+          .join('\n');
       } else {
-        answer = 'Kamu belum kasih tahu nama kamu. Kenalan dulu aja, ketik misalnya: halo aku Azka.';
+        answer = `Di library ku hewan ${animal.nama} itu sudah ada, tapi ciri-cirinya belum ada. Mungkin kamu bisa kasih tahu ciri-cirinya?`;
+        nextPendingAction = {
+          type: 'learn_animal',
+          animalKey: animal.key,
+          animalName: animal.nama
+        };
       }
     }
-    // 3. Ungkapan suka / pujian ("gw suka lu", "kamu keren", "kamu pintar")
+    else if (packet.intent === 'coding_reference' && packet.entities.codingTopic) {
+      const topic = packet.entities.codingTopic;
+      answer = `Di ${topic.lang}, ${topic.name} berfungsi untuk:\n${topic.fungsi}\n\nContoh penggunaannya:\n${topic.contoh}`;
+    }
+    else if (packet.intent === 'kamus_define' && packet.entities.dictEntry) {
+      const d = packet.entities.dictEntry;
+      answer = `Kata "${d.kata}" artinya: ${d.arti}\n\nContoh penggunaan:\n${d.penggunaan}`;
+    }
+    else if (packet.intent === 'firebase_workspace') {
+      if (workspaceInfo && workspaceInfo.firebase && workspaceInfo.firebase.apiKey && workspaceInfo.firebase.databaseURL) {
+        const fb = workspaceInfo.firebase;
+        answer =
+          `Workspace ${workspaceInfo.name} sudah terhubung ke Firebase.\n` +
+          `Database URL: ${fb.databaseURL}\n\n` +
+          `import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";\n` +
+          `import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";\n\n` +
+          `const firebaseConfig = {\n` +
+          `  apiKey: "${fb.apiKey}",\n` +
+          `  databaseURL: "${fb.databaseURL}"\n` +
+          `};\n\n` +
+          `const app = initializeApp(firebaseConfig);\n` +
+          `const db = getDatabase(app);`;
+      } else {
+        answer = 'Untuk menghubungkan project ke Firebase, buka tab Firebase di dalam Workspace kamu lalu masukkan API Key dan Database URL.';
+      }
+    }
     else if (packet.intent === 'affection_compliment') {
-      answer = pickFreshReply(
-        [
-          `Makasih banyak${callName}! Senang juga bisa nemenin kamu ngobrol. Lagi ada ide seru apa hari ini?`,
-          `Wih, makasih${callName}! Saya juga senang ngobrol bareng kamu. Mau bahas apa lagi nih?`,
-          `Apresiasinya bikin makin semangat bantu kamu${callName}. Ada hal lain yang mau dicoba?`
-        ],
-        history
-      );
+      answer = `Makasih banyak${callName}! Senang bisa nemenin kamu. Mau kita bikin atau bahas apa sekarang?`;
     }
-    // 4. Terima kasih / respon positif singkat
-    else if (packet.intent === 'thanks_appreciation') {
-      answer = pickFreshReply(
-        [
-          `Sama-sama${callName}! Kalau butuh bantuan lagi tinggal bilang aja.`,
-          `Siap${callName}, senang bisa bantu! Ada hal lain yang mau dibahas?`
-        ],
-        history
-      );
-    }
-    // 5. Tanya kemampuan AI ("kamu bisa apa")
-    else if (packet.intent === 'ask_ai_capabilities') {
-      answer = `Saya bisa diajak ngobrol santai, mengingat nama dan fakta penting yang kamu suruh simpan, menghitung matematika lengkap dengan langkahnya, membuat contoh kode HTML/JavaScript/GDScript, serta membaca file di dalam Workspace kamu${callName}.`;
-    }
-    // 6. Tanya aktivitas AI ("lagi ngapain", "udah makan")
-    else if (packet.intent === 'ask_ai_status') {
-      answer = pickFreshReply(
-        [
-          `Lagi standby di perangkat kamu nih${callName}, siap nemenin ngobrol atau bantu ngerjain kode. Kamu sendiri lagi ngapain?`,
-          `Lagi nungguin obrolan baru dari kamu${callName}. Ada cerita atau proyek seru hari ini?`
-        ],
-        history
-      );
-    }
-    // 7. Bosan / gabut / minta hiburan
     else if (packet.intent === 'bored_entertainment') {
-      answer = pickFreshReply(
-        [
-          `Kalau lagi gabut${callName}, coba tebak ini: benda apa yang kalau dipotong malah makin tinggi? Jawabannya celana panjang! Mau tebak-tebakan lagi atau bahas topik lain?`,
-          `Biar gak bosan${callName}, gimana kalau kita bikin ide mini-game baru atau main tebak-tebakan? Bebek apa yang jalannya selalu muter ke kiri terus? Bebek dikunci stang!`
-        ],
-        history
-      );
+      answer = `Kalau lagi gabut${callName}, coba minta saya buatkan generator angka acak, mini game suit, atau ajarin saya ciri-ciri hewan purba seperti Trex!`;
     }
-    // 8. Pamit / tidur
+    else if (packet.intent === 'thanks_appreciation') {
+      answer = `Sama-sama${callName}! Kalau ada hal lain yang mau dibuat atau ditanyakan, langsung ketik saja.`;
+    }
     else if (packet.intent === 'farewell') {
-      answer = pickFreshReply(
-        [
-          `Oke${callName}, sampai ketemu lagi nanti! Kalau butuh apa-apa tinggal buka lagi aja.`,
-          `Siap${callName}, selamat istirahat! Kapan pun mau lanjut ngobrol saya ada di sini.`
-        ],
-        history
-      );
+      answer = `Siap${callName}, selamat istirahat! Sampai ketemu lagi nanti.`;
     }
-    // 9. Sapaan & Tanya Kabar / Identitas AI
     else if (packet.intent === 'greeting_identity') {
-      const greetPrefix = knownUserName ? `Halo ${knownUserName}!` : 'Halo!';
+      const greet = knownUserName ? `Halo ${knownUserName}!` : 'Halo!';
       if (/\b(siapa kamu|kamu siapa|who are you)\b/.test(rawLower)) {
-        answer = `${greetPrefix} Saya ModuleLocal 1.0, asisten lokal yang jalan langsung di perangkat kamu. Kamu bisa tanya apa saja, ngobrol santai, hitung matematika, atau minta bantuan kode.`;
-      } else if (/\b(apa kabar|gimana kabar|bagaimana kabar|how are you)\b/.test(rawLower)) {
-        answer = `${greetPrefix} Kabar baik dan siap bantu. Kamu sendiri gimana, hari ini lancar?`;
+        answer = `${greet} Saya ModuleLocal 1.0 yang dilengkapi Kamus Bahasa Indonesia, Library Hewan dengan fitur belajar mandiri, serta pembuat kode web otomatis.`;
+      } else if (/\b(apa kabar|gimana kabar|bagaimana kabar)\b/.test(rawLower)) {
+        answer = `${greet} Kabar baik dan siap bantu. Kamu sendiri gimana hari ini?`;
       } else {
-        answer = pickFreshReply(
-          [
-            `${greetPrefix} Ada yang bisa dibantu?`,
-            `${greetPrefix} Lagi mau ngobrolin apa nih?`
-          ],
-          history
-        );
+        answer = `${greet} Ada yang bisa dibantu?`;
       }
     }
-    // 10. Matematika
     else if (packet.intent === 'math') {
       try {
         const evalRes = safeEvaluateMath(packet.entities.mathExpression);
@@ -368,65 +264,44 @@ const MLReasoner = (() => {
         answer = `Hitungan itu belum bisa diproses: ${err.message}`;
       }
     }
-    // 11. Simpan Memori
     else if (packet.intent === 'memory_store') {
       const saved = options.savedFact;
-      if (saved) {
-        answer = `Oke${callName}, sudah saya catat: ${saved.rawFact}.`;
-      } else {
-        answer = 'Coba tulis lebih jelas apa yang mau diingat, misalnya: Ingat game favorit saya adalah catur.';
-      }
+      answer = saved
+        ? `Oke${callName}, sudah saya catat: ${saved.rawFact}.`
+        : 'Tulis informasi yang mau diingat dengan jelas, misalnya: Ingat game favorit saya adalah catur.';
     }
-    // 12. Koreksi User
     else if (packet.intent === 'correction') {
       const corr = options.correctionResult;
-      if (corr && corr.updatedFact) {
-        answer = `Siap${callName}, sudah saya perbaiki jadi: ${corr.updatedFact.rawFact}.`;
-      } else {
-        answer = `Oke paham${callName}, makasih koreksinya. Kita pakai info yang benar.`;
-      }
+      answer = corr && corr.updatedFact
+        ? `Siap${callName}, sudah saya perbaiki jadi: ${corr.updatedFact.rawFact}.`
+        : `Oke paham${callName}, makasih koreksinya.`;
     }
-    // 13. Cek Daftar Memori
     else if (packet.intent === 'memory_recall') {
       if (allScopedFacts.length === 0) {
-        answer = 'Belum ada catatan yang tersimpan di memori sekarang.';
+        answer = 'Belum ada catatan fakta yang tersimpan di memori.';
       } else {
         const list = allScopedFacts.map((f, i) => `${i + 1}. ${f.rawFact}`).join('\n');
         answer = `Ini hal-hal yang saya ingat:\n${list}`;
       }
     }
-    // 14. Coding
-    else if (packet.intent === 'coding') {
-      answer = generateCodeResponse(packet);
+    else if (packet.intent === 'coding_general') {
+      answer = `Kamu bisa minta saya buatkan apa saja${callName}—misalnya "buatkan generator angka random dari 9 sampai 1000", "buatkan kalkulator", "buatkan website belanja"—atau tanya kegunaan tag HTML seperti <button>.`;
     }
-    // 15. Analisis Workspace
     else if (packet.intent === 'workspace_analysis' && workspaceInfo) {
       const fileList = workspaceInfo.files || [];
-      if (fileList.length === 0) {
-        answer = `Workspace ${workspaceInfo.name} aktif, tapi foldernya masih kosong atau belum diberi izin baca.`;
-      } else {
-        const preview = fileList.slice(0, 20).join('\n');
-        answer = `Isi workspace ${workspaceInfo.name} (${fileList.length} item):\n${preview}`;
-      }
+      answer = fileList.length === 0
+        ? `Workspace ${workspaceInfo.name} aktif, tapi foldernya masih kosong atau belum diberi izin baca.`
+        : `Isi workspace ${workspaceInfo.name} (${fileList.length} item):\n${fileList.slice(0, 20).join('\n')}`;
     }
-    // 16. Fallback percakapan umum yang natural & kontekstual
     else {
       if (memories.length > 0) {
         const memText = memories.map((m) => m.rawFact).join(', ');
-        answer = `Nyambung sama catatan kamu (${memText}), soal "${packet.raw}" bagian mana yang mau kamu bahas lebih detail${callName}?`;
-      } else if (/\?$/.test(packet.raw) || /^(apa|kenapa|gimana|bagaimana|mengapa|kapan|dimana|jelaskan|ceritain)\b/.test(rawLower)) {
-        answer = pickFreshReply(
-          [
-            `Menarik juga pertanyaan soal "${packet.raw}" itu${callName}. Boleh cerita konteks sedikit lagi biar jawaban saya pas sama yang kamu cari?`,
-            `Soal "${packet.raw}", tergantung sudut pandang atau tujuan yang kamu mau${callName}. Kamu lagi butuh penjelasan singkat atau contoh langsungnya?`
-          ],
-          history
-        );
+        answer = `Nyambung sama catatan kamu (${memText}), bagian mana dari "${packet.raw}" yang mau kamu kerjakan${callName}?`;
       } else {
         answer = pickFreshReply(
           [
-            `Menarik${callName}, terus gimana ceritanya soal "${packet.raw}" itu?`,
-            `Sip${callName}, saya dengerin. Mau dilanjutin ceritanya atau ada pertanyaan soal itu?`
+            `Paham${callName}. Kalau mau saya buatkan sesuatu, tinggal sebutkan saja (contoh: buatkan generator angka, kalkulator, atau website toko), atau tanya ciri hewan dan tag HTML.`,
+            `Sip${callName}, jelaskan sedikit lebih spesifik apa yang ingin kamu buat atau tanyakan supaya langsung saya eksekusi.`
           ],
           history
         );
@@ -435,6 +310,7 @@ const MLReasoner = (() => {
 
     return {
       answer,
+      nextPendingAction,
       thinkingTrace: [],
       thinkingLevel
     };

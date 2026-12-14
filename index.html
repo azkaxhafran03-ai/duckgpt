@@ -265,6 +265,7 @@
     .msg-item.user { background: var(--bg-surface-2); border-color: var(--border-strong); }
     .msg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px; }
     .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+    .msg-footer-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
     .chat-composer { padding: 14px 24px calc(16px + env(safe-area-inset-bottom)); background: var(--bg-sidebar); border-top: 1px solid var(--border); }
     .composer-inner {
       max-width: 800px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; padding: 8px;
@@ -465,13 +466,13 @@
   <div id="toastBanner" class="toast-banner hidden" role="status"></div>
 
   <!-- 7 MODULE ENGINE & LIBRARIES -->
-  <script src="engine/lib-kamus.js"></script>
-  <script src="engine/lib-animals.js"></script>
-  <script src="engine/lib-coding.js"></script>
-  <script src="engine/ml-reader.js"></script>
-  <script src="engine/ml-memory.js"></script>
-  <script src="engine/ml-reasoner.js"></script>
-  <script src="engine/modulelocal-1.0.js"></script>
+  <script src="engine/lib-kamus.js?v=3"></script>
+  <script src="engine/lib-animals.js?v=3"></script>
+  <script src="engine/lib-coding.js?v=3"></script>
+  <script src="engine/ml-reader.js?v=3"></script>
+  <script src="engine/ml-memory.js?v=3"></script>
+  <script src="engine/ml-reasoner.js?v=3"></script>
+  <script src="engine/modulelocal-1.0.js?v=3"></script>
 
   <script>
     const DuckGPTDB = (() => {
@@ -600,6 +601,7 @@
 
       function renderMessageBubbleHTML(msg, opName = 'Local Operator') {
         const isUser = msg.role === 'user';
+        const hasHtmlDoc = !isUser && typeof msg.content === 'string' && msg.content.includes('<!DOCTYPE html>') && msg.content.includes('</html>');
         return `
           <div class="msg-item ${isUser ? 'user' : 'assistant'}">
             <div class="msg-meta">
@@ -607,6 +609,7 @@
               <span>${formatDate(msg.timestamp)}</span>
             </div>
             <div class="msg-body">${escapeHTML(msg.content)}</div>
+            ${hasHtmlDoc ? `<div class="msg-footer-actions"><button type="button" class="btn btn-secondary btn-sm" data-copy-html="${escapeHTML(msg.id)}">Salin Kode HTML</button></div>` : ''}
           </div>
         `;
       }
@@ -932,7 +935,7 @@
             </div>
             <div id="chatThread" class="chat-thread">
               ${chat.messages.length === 0
-                ? `<div class="chat-empty-state"><h3 class="card-title">ModuleLocal 1.0 Siap</h3><p class="card-subtitle">Coba ketik: "buatkan generator angka serandom mungkin", "apa ciri trex", atau "gunanya &lt;button&gt; apa".</p></div>`
+                ? `<div class="chat-empty-state"><h3 class="card-title">ModuleLocal 1.0 Siap</h3><p class="card-subtitle">Coba ketik: "buatkan generator angka random dari 9 sampai 1000", "apa ciri trex", atau "gunanya &lt;button&gt; apa".</p></div>`
                 : chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
             </div>
             <div class="chat-composer">
@@ -990,6 +993,8 @@
                 aiMsg.content = res.answer;
                 chat.updatedAt = Date.now();
                 await DuckGPTDB.put('conversations', chat);
+                thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
+                thread.scrollTop = thread.scrollHeight;
                 state.isGenerating = false;
                 sendBtn.disabled = false;
                 input.focus();
@@ -1193,7 +1198,12 @@
               { workspaceInfo: { id: ws.id, name: ws.name, firebase: ws.firebase }, history: ws.messages.slice(0, -1) },
               {
                 onToken: (p) => { aiMsg.content = p; if (live) live.textContent = p; wsThread.scrollTop = wsThread.scrollHeight; },
-                onComplete: async (r) => { aiMsg.content = r.answer; await DuckGPTDB.put('workspaces', ws); }
+                onComplete: async (r) => {
+                  aiMsg.content = r.answer;
+                  await DuckGPTDB.put('workspaces', ws);
+                  wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
+                  wsThread.scrollTop = wsThread.scrollHeight;
+                }
               }
             );
           };
@@ -1263,6 +1273,21 @@
           if (cBtn) { navigate('chat', { chatId: cBtn.getAttribute('data-open-chat') }); return; }
           const wBtn = e.target.closest('[data-open-ws]');
           if (wBtn) { state.activeWorkspaceTab = 'chat'; navigate('workspace-view', { workspaceId: wBtn.getAttribute('data-open-ws') }); return; }
+          const copyBtn = e.target.closest('[data-copy-html]');
+          if (copyBtn) {
+            const msgId = copyBtn.getAttribute('data-copy-html');
+            const activeChat = state.conversations.find((c) => c.id === state.activeChatId);
+            const activeWs = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
+            const pool = [...(activeChat?.messages || []), ...(activeWs?.messages || [])];
+            const found = pool.find((m) => m.id === msgId);
+            if (found && found.content) {
+              const startIdx = found.content.indexOf('<!DOCTYPE html>');
+              const endIdx = found.content.lastIndexOf('</html>');
+              const htmlSlice = startIdx !== -1 && endIdx !== -1 ? found.content.slice(startIdx, endIdx + 7) : found.content;
+              navigator.clipboard.writeText(htmlSlice);
+              DuckGPTUI.showToast('Kode HTML berhasil disalin!');
+            }
+          }
         });
       }
 

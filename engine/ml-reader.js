@@ -1,13 +1,11 @@
 /**
- * ModuleLocal 1.0 — File 1: Message Reader & Intent Scoring Engine
- * Uses Indonesian/English clitic normalization, Levenshtein typo tolerance,
- * and weighted n-gram/keyword scoring to understand everyday conversation.
+ * ModuleLocal 1.0 — File 1: Token-Matching & Semantic Intent Reader
  */
 
 const MLReader = (() => {
   'use strict';
 
-  const SLANG_MAP = {
+  const SLANG_NORMALIZER = {
     yg: 'yang',
     dg: 'dengan',
     dgn: 'dengan',
@@ -57,290 +55,84 @@ const MLReader = (() => {
     emg: 'memang',
     emang: 'memang',
     bosen: 'bosan',
-    gabut: 'bosan',
-    ngapain: 'sedang apa',
-    apaan: 'apa',
-    siap: 'siapa'
+    gabut: 'gabut',
+    shoping: 'shopping',
+    tuh: 'itu',
+    guna: 'fungsi',
+    gunanya: 'fungsi',
+    kegunaan: 'fungsi'
   };
 
-  // Kamus topik percakapan sehari-hari untuk algoritma scoring
-  const INTENT_DATASET = [
-    {
-      intent: 'ask_user_name',
-      weight: 1.25,
-      phrases: [
-        'siapa nama saya',
-        'nama saya siapa',
-        'saya siapa',
-        'ingat nama saya',
-        'tahu nama saya',
-        'kenal saya tidak',
-        'who am i',
-        'what is my name'
-      ],
-      keywords: ['siapa', 'nama', 'ingat', 'kenal', 'saya']
-    },
-    {
-      intent: 'affection_compliment',
-      weight: 1.15,
-      phrases: [
-        'saya suka kamu',
-        'suka sama kamu',
-        'sayang kamu',
-        'kamu keren',
-        'kamu pintar',
-        'kamu cerdas',
-        'kamu hebat',
-        'kamu asik',
-        'kamu baik',
-        'kamu membantu banget',
-        'i like you',
-        'you are smart',
-        'you are cool'
-      ],
-      keywords: ['suka', 'sayang', 'keren', 'pintar', 'cerdas', 'hebat', 'asik', 'mantap', 'bagus', 'kamu']
-    },
-    {
-      intent: 'thanks_appreciation',
-      weight: 1.1,
-      phrases: [
-        'terima kasih',
-        'makasih ya',
-        'makasih bro',
-        'thanks bro',
-        'thank you',
-        'sip mantap',
-        'oke siap'
-      ],
-      keywords: ['terima', 'kasih', 'thanks', 'mantap', 'oke', 'siap']
-    },
-    {
-      intent: 'ask_ai_capabilities',
-      weight: 1.15,
-      phrases: [
-        'kamu bisa apa',
-        'bisa bantu apa',
-        'fitur kamu apa',
-        'apa kelebihan kamu',
-        'cara pakai kamu',
-        'what can you do'
-      ],
-      keywords: ['bisa', 'bantu', 'fitur', 'fungsi', 'kegunaan', 'kamu']
-    },
-    {
-      intent: 'ask_ai_status',
-      weight: 1.1,
-      phrases: [
-        'sedang apa',
-        'lagi ngapain',
-        'kamu lagi apa',
-        'sudah makan',
-        'kamu capek',
-        'kamu tidur',
-        'what are you doing'
-      ],
-      keywords: ['sedang', 'lagi', 'makan', 'capek', 'tidur', 'sibuk', 'kamu']
-    },
-    {
-      intent: 'bored_entertainment',
-      weight: 1.1,
-      phrases: [
-        'saya bosan',
-        'lagi bosan',
-        'kasih tebak tebakan',
-        'tebak tebakan',
-        'cerita lucu',
-        'kasih jokes',
-        'hibur saya',
-        'i am bored',
-        'tell me a joke'
-      ],
-      keywords: ['bosan', 'gabut', 'tebakan', 'lucu', 'jokes', 'hibur', 'canda']
-    },
-    {
-      intent: 'farewell',
-      weight: 1.1,
-      phrases: [
-        'sampai jumpa',
-        'dadah',
-        'bye bye',
-        'saya tidur dulu',
-        'mau tidur',
-        'off dulu',
-        'pamit dulu',
-        'good night',
-        'goodbye'
-      ],
-      keywords: ['dadah', 'bye', 'jumpa', 'pamit', 'tidur']
-    },
-    {
-      intent: 'greeting_identity',
-      weight: 1.05,
-      phrases: [
-        'halo',
-        'hai',
-        'apa kabar',
-        'bagaimana kabar',
-        'siapa kamu',
-        'kamu siapa',
-        'selamat pagi',
-        'selamat siang',
-        'selamat sore',
-        'selamat malam',
-        'hello',
-        'how are you',
-        'who are you'
-      ],
-      keywords: ['halo', 'hai', 'hello', 'kabar', 'pagi', 'siang', 'sore', 'malam', 'siapa', 'kamu']
-    }
-  ];
-
-  function detectLanguage(text) {
-    const lower = text.toLowerCase();
-    const idMarkers = /\b(apa|siapa|dimana|kapan|kenapa|mengapa|gimana|bagaimana|berapa|tolong|buatkan|jelaskan|hitung|saya|aku|gw|gue|kamu|lu|lo|yang|dan|untuk|dengan|dari|tidak|gak|ga|bisa|ini|itu|salah|ingat|halo|hai|suka|nama)\b/g;
-    const enMarkers = /\b(what|who|where|when|why|how|please|create|explain|calculate|you|the|and|for|with|from|not|can|this|that|wrong|remember|hello|hi|like|name)\b/g;
-
-    const idHits = (lower.match(idMarkers) || []).length;
-    const enHits = (lower.match(enMarkers) || []).length;
-    return enHits > idHits ? 'en' : 'id';
-  }
-
   function expandClitics(word) {
-    // Pisahkan imbuhan kepemilikan -ku / -mu pada kata benda umum
-    const cliticMatch = word.match(/^(nama|rumah|game|hobi|teman|umur|kelas|kota|warna|makanan|minuman|project|proyek|kode|hp|laptop)(ku|mu)$/i);
-    if (cliticMatch) {
-      const root = cliticMatch[1].toLowerCase();
-      const owner = cliticMatch[2].toLowerCase() === 'ku' ? 'saya' : 'kamu';
+    const m = word.match(/^(nama|rumah|game|hobi|teman|umur|kelas|kota|warna|makanan|minuman|project|proyek|kode|hp|laptop)(ku|mu)$/i);
+    if (m) {
+      const root = m[1].toLowerCase();
+      const owner = m[2].toLowerCase() === 'ku' ? 'saya' : 'kamu';
       return `${root} ${owner}`;
     }
     return word;
   }
 
-  function normalizeText(rawText) {
+  function tokenizeAndNormalize(rawText) {
     const cleaned = String(rawText || '').trim().replace(/\s+/g, ' ');
-    const tokens = cleaned.split(' ');
-    let typoCount = 0;
+    const rawWords = cleaned.split(' ');
+    let normalizedCount = 0;
 
-    const normalizedTokens = tokens.map((tok) => {
-      const match = tok.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9]+)([^a-zA-Z0-9]*)$/);
-      if (!match) return tok;
-      const [, prefix, core, suffix] = match;
-      const lowerCore = core.toLowerCase();
+    const expandedWords = [];
+    for (const w of rawWords) {
+      const strip = w.replace(/^[^a-zA-Z0-9<>-]+|[^a-zA-Z0-9<>-]+$/g, '').toLowerCase();
+      if (!strip) continue;
 
-      const expanded = expandClitics(lowerCore);
-      if (expanded !== lowerCore) {
-        typoCount++;
-        return `${prefix}${expanded}${suffix}`;
+      const clitic = expandClitics(strip);
+      if (clitic !== strip) {
+        normalizedCount++;
+        expandedWords.push(...clitic.split(' '));
+        continue;
       }
 
-      if (SLANG_MAP[lowerCore]) {
-        typoCount++;
-        return `${prefix}${SLANG_MAP[lowerCore]}${suffix}`;
+      if (SLANG_NORMALIZER[strip]) {
+        normalizedCount++;
+        expandedWords.push(...SLANG_NORMALIZER[strip].split(' '));
+        continue;
       }
-      return `${prefix}${lowerCore}${suffix}`;
-    });
 
-    const normalized = normalizedTokens
-      .join(' ')
-      .replace(/[?!.,]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+      expandedWords.push(strip);
+    }
 
     return {
       raw: cleaned,
-      normalized,
-      typoCount
+      normalized: expandedWords.join(' '),
+      tokens: expandedWords,
+      normalizedCount
     };
   }
 
-  // Algoritma Levenshtein Distance untuk toleransi salah ketik
-  function levenshtein(a, b) {
-    if (a === b) return 0;
-    if (!a.length) return b.length;
-    if (!b.length) return a.length;
+  function extractBuildTopic(rawText) {
+    const buildMatch = rawText.match(
+      /(?:membuatkan|membuat|buatkan|bikinin|bikin|buat|rancang|ciptakan|bangun|generate|create|make|build)\s+(?:sebuah\s+|suatu\s+|saya\s+|aku\s+|dong\s+|deh\s+|ya\s+|lagi\s+)*(.+)$/i
+    );
 
-    const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
-    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    if (buildMatch && buildMatch[1]) {
+      let topic = buildMatch[1]
+        .replace(/\b(yang\s+serandom\s+mungkin|serandom\s+mungkin|sederhana|simple|simpel|dong|deh|ya|bro|nih|aja|saja)\b/gi, '')
+        .replace(/[.!?]+$/, '')
+        .trim();
 
-    for (let i = 1; i <= b.length; i++) {
-      for (let j = 1; j <= a.length; j++) {
-        const cost = b[i - 1] === a[j - 1] ? 0 : 1;
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j] + 1,
-          matrix[i][j - 1] + 1,
-          matrix[i - 1][j - 1] + cost
-        );
-      }
-    }
-    return matrix[b.length][a.length];
-  }
-
-  function wordSimilarity(w1, w2) {
-    if (w1 === w2) return 1;
-    const maxLen = Math.max(w1.length, w2.length);
-    if (maxLen < 4) return 0;
-    const dist = levenshtein(w1, w2);
-    return dist <= 1 ? 0.85 : 0;
-  }
-
-  // Algoritma Pembobotan Intent (Phrase + Keyword + Fuzzy Similarity)
-  function scoreConversationalIntent(normalizedText) {
-    const inputWords = normalizedText.split(' ').filter(Boolean);
-    if (inputWords.length === 0) return { intent: 'general', score: 0 };
-
-    let bestIntent = 'general';
-    let bestScore = 0;
-
-    for (const entry of INTENT_DATASET) {
-      let phraseScore = 0;
-
-      for (const phrase of entry.phrases) {
-        if (normalizedText === phrase) {
-          phraseScore = Math.max(phraseScore, 1.0);
-        } else if (normalizedText.includes(phrase)) {
-          phraseScore = Math.max(phraseScore, 0.85);
-        } else {
-          const pWords = phrase.split(' ');
-          let matched = 0;
-          for (const pw of pWords) {
-            let bestWordMatch = 0;
-            for (const iw of inputWords) {
-              bestWordMatch = Math.max(bestWordMatch, wordSimilarity(pw, iw));
-            }
-            matched += bestWordMatch;
-          }
-          const coverage = matched / pWords.length;
-          if (coverage >= 0.65) {
-            phraseScore = Math.max(phraseScore, coverage * 0.8);
-          }
-        }
-      }
-
-      let keywordHits = 0;
-      for (const kw of entry.keywords) {
-        for (const iw of inputWords) {
-          if (wordSimilarity(kw, iw) >= 0.85) {
-            keywordHits++;
-            break;
-          }
-        }
-      }
-      const keywordRatio = entry.keywords.length > 0 ? keywordHits / entry.keywords.length : 0;
-
-      const totalScore = (phraseScore * 0.72 + keywordRatio * 0.28) * entry.weight;
-
-      if (totalScore > bestScore) {
-        bestScore = totalScore;
-        bestIntent = entry.intent;
+      if (topic.length >= 2 && !/^(kalimat|contoh\s+kalimat|pertanyaan|jawaban)$/i.test(topic)) {
+        return topic;
       }
     }
 
-    // Ambang batas kepercayaan minimal 0.42 agar tidak salah tebak
-    if (bestScore < 0.42) {
-      return { intent: 'general', score: bestScore };
+    const directArtifact = rawText.match(
+      /\b((?:website|web|situs|aplikasi|generator|kalkulator|pengacak|penghitung|game|permainan|kuis|timer|stopwatch|daftar|todo|to-do)\s+[a-zA-Z0-9\s-]{2,36})/i
+    );
+    if (directArtifact && directArtifact[1]) {
+      return directArtifact[1]
+        .replace(/\b(serandom\s+mungkin|sederhana|dong|deh|ya|bro)\b/gi, '')
+        .trim();
     }
 
-    return { intent: bestIntent, score: Number(bestScore.toFixed(3)) };
+    return null;
   }
 
   function extractUserNameIntro(rawText) {
@@ -351,14 +143,14 @@ const MLReader = (() => {
     if (!match) return null;
 
     const candidate = match[1].trim();
-    const forbidden = new Set([
+    const blocked = new Set([
       'mau', 'ingin', 'lagi', 'sedang', 'tanya', 'nanya', 'butuh', 'perlu',
       'bisa', 'gak', 'ga', 'tidak', 'suka', 'benci', 'bingung', 'bosan',
-      'capek', 'lapar', 'ngantuk', 'stres', 'senang', 'sedih', 'marah',
+      'gabut', 'capek', 'lapar', 'ngantuk', 'stres', 'senang', 'sedih',
       'disini', 'sini', 'baru', 'lama', 'cuman', 'cuma', 'hanya', 'bro',
-      'siapa', 'apa', 'gabut', 'tidur', 'makan', 'main', 'belajar'
+      'siapa', 'apa', 'tidur', 'makan', 'main', 'belajar'
     ]);
-    if (forbidden.has(candidate.toLowerCase())) return null;
+    if (blocked.has(candidate.toLowerCase())) return null;
 
     return candidate.charAt(0).toUpperCase() + candidate.slice(1);
   }
@@ -388,77 +180,135 @@ const MLReader = (() => {
   }
 
   function analyze(rawMessage, options = {}) {
-    const lang = detectLanguage(rawMessage);
-    const norm = normalizeText(rawMessage);
-    const rawLower = norm.raw.toLowerCase();
-    const normLower = norm.normalized.toLowerCase();
+    const norm = tokenizeAndNormalize(rawMessage);
+    const { raw, normalized, tokens } = norm;
 
-    let intent = 'general';
-    const entities = {};
+    const kamusMatches = typeof LibKamus !== 'undefined' ? LibKamus.matchTokens(normalized, tokens) : [];
+    const animalMatches = typeof LibAnimals !== 'undefined' ? LibAnimals.findInText(normalized, tokens) : [];
+    const codingTopic = typeof LibCoding !== 'undefined' ? LibCoding.searchCodingTopic(raw, tokens) : null;
+    const buildTopic = extractBuildTopic(raw);
 
-    // 1. Perkenalan nama ("halo aku azka", "namaku azka", "panggil aku azka")
-    const introName = extractUserNameIntro(norm.raw);
+    const entities = {
+      kamusMatches,
+      animalMatches,
+      codingTopic,
+      buildTopic
+    };
+
+    const scores = {
+      user_intro: 0,
+      ask_user_name: 0,
+      memory_store: 0,
+      memory_recall: 0,
+      correction: 0,
+      math: 0,
+      build_app: 0,
+      animal_query: 0,
+      coding_reference: 0,
+      coding_general: 0,
+      kamus_define: 0,
+      firebase_workspace: 0,
+      workspace_analysis: 0,
+      affection_compliment: 0,
+      bored_entertainment: 0,
+      thanks_appreciation: 0,
+      farewell: 0,
+      greeting_identity: 0
+    };
+
+    const introName = extractUserNameIntro(raw);
     if (introName) {
-      intent = 'user_intro';
+      scores.user_intro = 2.0;
       entities.userName = introName;
     }
-    // 2. Koreksi dari User
-    else if (
-      /^(salah|bukan|keliru|wrong|incorrect|no,)/i.test(rawLower) ||
-      /\b(harusnya|seharusnya|yang benar|maksudku|maksud saya|actually)\b/i.test(rawLower)
-    ) {
-      intent = 'correction';
-    }
-    // 3. Perintah Simpan Memori
-    else if (
-      /^(ingat|catat|simpan|hafalkan|remember|note that|save fact)/i.test(rawLower) ||
-      /\b(ingat bahwa|tolong ingat|jangan lupa)\b/i.test(rawLower)
-    ) {
-      intent = 'memory_store';
-    }
-    // 4. Cek Daftar Memori
-    else if (
-      /\b(apa yang kamu ingat|cek memori|daftar memori|what do you remember|memory list)\b/i.test(rawLower)
-    ) {
-      intent = 'memory_recall';
-    }
-    // 5. Matematika
-    else if (extractMathExpression(rawMessage) !== null) {
-      intent = 'math';
-      entities.mathExpression = extractMathExpression(rawMessage);
-    }
-    // 6. Coding
-    else if (
-      /\b(kode|code|script|html|css|javascript|js|python|gdscript|godot|three\.?js|fungsi|function|bug|error|debug|buatkan web|algoritma)\b/i.test(
-        rawLower
-      )
-    ) {
-      intent = 'coding';
-      if (/\bhtml\b/i.test(rawLower)) entities.codeLang = 'html';
-      else if (/\bpython\b/i.test(rawLower)) entities.codeLang = 'python';
-      else if (/\bgdscript|godot\b/i.test(rawLower)) entities.codeLang = 'gdscript';
-      else entities.codeLang = 'javascript';
-    }
-    // 7. Analisis Workspace / File
-    else if (
-      options.isWorkspace &&
-      /\b(file|folder|workspace|struktur|project|proyek|isi|baca|analisis|cek file)\b/i.test(rawLower)
-    ) {
-      intent = 'workspace_analysis';
-    }
-    // 8. Algoritma Scoring untuk Percakapan Sehari-hari
-    else {
-      const scored = scoreConversationalIntent(normLower);
-      intent = scored.intent;
-      entities.confidence = scored.score;
+
+    if (/\b(siapa nama saya|nama saya siapa|saya siapa|ingat nama saya|tahu nama saya|who am i|what is my name)\b/.test(normalized)) {
+      scores.ask_user_name = 1.9;
     }
 
+    if (/^(ingat|catat|simpan|hafalkan|remember)\b/.test(normalized) || /\b(ingat bahwa|tolong ingat|jangan lupa)\b/.test(normalized)) {
+      scores.memory_store = 1.85;
+    }
+
+    if (/\b(apa yang kamu ingat|cek memori|daftar memori|what do you remember)\b/.test(normalized)) {
+      scores.memory_recall = 1.85;
+    }
+
+    if (/^(salah|bukan|keliru|wrong)\b/.test(normalized) || /\b(harusnya|seharusnya|yang benar|maksud saya)\b/.test(normalized)) {
+      scores.correction = 1.8;
+    }
+
+    const mathExpr = extractMathExpression(raw);
+    if (mathExpr !== null) {
+      scores.math = 1.95;
+      entities.mathExpression = mathExpr;
+    }
+
+    if (buildTopic) {
+      scores.build_app = 1.92;
+    }
+
+    if (animalMatches.length > 0 && !buildTopic) {
+      scores.animal_query = 1.75;
+    }
+
+    if (codingTopic && !buildTopic) {
+      scores.coding_reference = 1.72;
+    } else if (!buildTopic && tokens.some((t) => ['kode', 'code', 'script', 'html', 'css', 'javascript', 'js', 'gdscript', 'godot', 'website'].includes(t))) {
+      scores.coding_general = 1.45;
+    }
+
+    const askMeaningMatch = normalized.match(/(?:arti\s+kata|arti|makna|definisi)\s+([a-zA-Z0-9-]+)/);
+    if (askMeaningMatch && typeof LibKamus !== 'undefined') {
+      const dictWord = LibKamus.findExactWord(askMeaningMatch[1]);
+      if (dictWord) {
+        scores.kamus_define = 1.68;
+        entities.dictEntry = dictWord;
+      }
+    }
+
+    if (tokens.includes('firebase') || tokens.includes('apikey') || normalized.includes('api key') || normalized.includes('database url')) {
+      scores.firebase_workspace = 1.7;
+    }
+
+    if (options.isWorkspace && tokens.some((t) => ['file', 'folder', 'workspace', 'struktur', 'isi', 'cek'].includes(t))) {
+      scores.workspace_analysis = 1.55;
+    }
+
+    for (const km of kamusMatches) {
+      if (km.kategori === 'sapaan') scores.greeting_identity += 0.75 * km.weight;
+      if (km.kategori === 'emosi' && km.kata === 'suka' && tokens.includes('kamu')) scores.affection_compliment += 1.65;
+      if (km.kategori === 'pujian' && (tokens.includes('kamu') || tokens.length <= 3)) scores.affection_compliment += 1.4;
+      if (km.kategori === 'ekspresi_santai') scores.bored_entertainment += 1.5;
+      if (km.kategori === 'apresiasi') scores.thanks_appreciation += 1.5;
+      if (km.kategori === 'aktivitas' && km.kata === 'tidur') scores.farewell += 1.5;
+    }
+
+    if (/\b(siapa kamu|kamu siapa|who are you|apa kabar|bagaimana kabar)\b/.test(normalized)) {
+      scores.greeting_identity += 1.4;
+    }
+
+    let bestIntent = 'general';
+    let highestScore = 0;
+
+    for (const [intentName, scoreVal] of Object.entries(scores)) {
+      if (scoreVal > highestScore) {
+        highestScore = scoreVal;
+        bestIntent = intentName;
+      }
+    }
+
+    if (highestScore < 0.7) {
+      bestIntent = 'general';
+    }
+
+    entities.confidence = Number(highestScore.toFixed(2));
+
     return {
-      lang,
-      raw: norm.raw,
-      normalized: norm.normalized,
-      typoCount: norm.typoCount,
-      intent,
+      raw,
+      normalized,
+      tokens,
+      intent: bestIntent,
       entities,
       timestamp: Date.now()
     };
@@ -466,8 +316,7 @@ const MLReader = (() => {
 
   return {
     analyze,
-    extractMathExpression,
-    normalizeText,
-    scoreConversationalIntent
+    tokenizeAndNormalize,
+    extractMathExpression
   };
 })();
