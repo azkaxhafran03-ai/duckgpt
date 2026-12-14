@@ -1,11 +1,27 @@
 /**
  * ModuleLocal 1.0 — File 3: Natural Response & Logic Reasoner
- * Produces clean, symbol-free, natural conversational output without
- * noisy formatting markers or verbose debug traces.
+ * Selects context-aware, non-repetitive, natural Indonesian/English replies
+ * without formatting symbols.
  */
 
 const MLReasoner = (() => {
   'use strict';
+
+  function pickFreshReply(candidates, history = []) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return '';
+    if (candidates.length === 1) return candidates[0];
+
+    const recentAssistantTexts = new Set(
+      history
+        .filter((m) => m.role === 'assistant')
+        .slice(-5)
+        .map((m) => String(m.content || '').trim())
+    );
+
+    const unused = candidates.filter((c) => !recentAssistantTexts.has(c.trim()));
+    const pool = unused.length > 0 ? unused : candidates;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
 
   function safeEvaluateMath(rawExpr) {
     const steps = [];
@@ -233,36 +249,112 @@ const MLReasoner = (() => {
     const memories = options.memories || [];
     const allScopedFacts = options.allScopedFacts || [];
     const workspaceInfo = options.workspaceInfo || null;
+    const history = options.history || [];
     const rawLower = packet.raw.toLowerCase();
 
     const knownUserName = findStoredUserName(allScopedFacts) || findStoredUserName(memories);
+    const callName = knownUserName ? ` ${knownUserName}` : '';
     let answer = '';
 
-    // 1. Perkenalan nama user ("halo aku azka")
+    // 1. Perkenalan nama user ("halo aku azka", "namaku azka")
     if (packet.intent === 'user_intro') {
       const name = packet.entities.userName;
-      answer = `Halo ${name}! Senang kenalan sama kamu. Ada yang mau kita obrolin atau kerjain hari ini?`;
+      answer = pickFreshReply(
+        [
+          `Halo ${name}! Senang kenalan sama kamu. Ada yang mau kita obrolin atau kerjain hari ini?`,
+          `Hai ${name}, salam kenal! Nama kamu sudah saya simpan. Mau ngobrol santai atau lagi ngerjain proyek sesuatu?`
+        ],
+        history
+      );
     }
-    // 2. User menanyakan namanya sendiri
+    // 2. Tanya nama sendiri ("siapa nama ku", "namaku siapa", "aku siapa")
     else if (packet.intent === 'ask_user_name') {
       if (knownUserName) {
-        answer = `Nama kamu ${knownUserName}.`;
+        answer = pickFreshReply(
+          [
+            `Nama kamu ${knownUserName}.`,
+            `Kamu ${knownUserName}, tentu masih ingat dong.`,
+            `Nama kamu ${knownUserName}. Ada yang bisa saya bantu?`
+          ],
+          history
+        );
       } else {
-        answer = 'Kamu belum kasih tahu nama kamu. Kenalan dulu aja, tinggal ketik nama kamu.';
+        answer = 'Kamu belum kasih tahu nama kamu. Kenalan dulu aja, ketik misalnya: halo aku Azka.';
       }
     }
-    // 3. Sapaan & Tanya Kabar / Identitas
+    // 3. Ungkapan suka / pujian ("gw suka lu", "kamu keren", "kamu pintar")
+    else if (packet.intent === 'affection_compliment') {
+      answer = pickFreshReply(
+        [
+          `Makasih banyak${callName}! Senang juga bisa nemenin kamu ngobrol. Lagi ada ide seru apa hari ini?`,
+          `Wih, makasih${callName}! Saya juga senang ngobrol bareng kamu. Mau bahas apa lagi nih?`,
+          `Apresiasinya bikin makin semangat bantu kamu${callName}. Ada hal lain yang mau dicoba?`
+        ],
+        history
+      );
+    }
+    // 4. Terima kasih / respon positif singkat
+    else if (packet.intent === 'thanks_appreciation') {
+      answer = pickFreshReply(
+        [
+          `Sama-sama${callName}! Kalau butuh bantuan lagi tinggal bilang aja.`,
+          `Siap${callName}, senang bisa bantu! Ada hal lain yang mau dibahas?`
+        ],
+        history
+      );
+    }
+    // 5. Tanya kemampuan AI ("kamu bisa apa")
+    else if (packet.intent === 'ask_ai_capabilities') {
+      answer = `Saya bisa diajak ngobrol santai, mengingat nama dan fakta penting yang kamu suruh simpan, menghitung matematika lengkap dengan langkahnya, membuat contoh kode HTML/JavaScript/GDScript, serta membaca file di dalam Workspace kamu${callName}.`;
+    }
+    // 6. Tanya aktivitas AI ("lagi ngapain", "udah makan")
+    else if (packet.intent === 'ask_ai_status') {
+      answer = pickFreshReply(
+        [
+          `Lagi standby di perangkat kamu nih${callName}, siap nemenin ngobrol atau bantu ngerjain kode. Kamu sendiri lagi ngapain?`,
+          `Lagi nungguin obrolan baru dari kamu${callName}. Ada cerita atau proyek seru hari ini?`
+        ],
+        history
+      );
+    }
+    // 7. Bosan / gabut / minta hiburan
+    else if (packet.intent === 'bored_entertainment') {
+      answer = pickFreshReply(
+        [
+          `Kalau lagi gabut${callName}, coba tebak ini: benda apa yang kalau dipotong malah makin tinggi? Jawabannya celana panjang! Mau tebak-tebakan lagi atau bahas topik lain?`,
+          `Biar gak bosan${callName}, gimana kalau kita bikin ide mini-game baru atau main tebak-tebakan? Bebek apa yang jalannya selalu muter ke kiri terus? Bebek dikunci stang!`
+        ],
+        history
+      );
+    }
+    // 8. Pamit / tidur
+    else if (packet.intent === 'farewell') {
+      answer = pickFreshReply(
+        [
+          `Oke${callName}, sampai ketemu lagi nanti! Kalau butuh apa-apa tinggal buka lagi aja.`,
+          `Siap${callName}, selamat istirahat! Kapan pun mau lanjut ngobrol saya ada di sini.`
+        ],
+        history
+      );
+    }
+    // 9. Sapaan & Tanya Kabar / Identitas AI
     else if (packet.intent === 'greeting_identity') {
       const greetPrefix = knownUserName ? `Halo ${knownUserName}!` : 'Halo!';
       if (/\b(siapa kamu|kamu siapa|who are you)\b/.test(rawLower)) {
         answer = `${greetPrefix} Saya ModuleLocal 1.0, asisten lokal yang jalan langsung di perangkat kamu. Kamu bisa tanya apa saja, ngobrol santai, hitung matematika, atau minta bantuan kode.`;
-      } else if (/\b(apa kabar|gimana kabar|how are you)\b/.test(rawLower)) {
-        answer = `${greetPrefix} Kabar baik dan siap bantu. Kamu sendiri gimana, lagi ngerjain sesuatu?`;
+      } else if (/\b(apa kabar|gimana kabar|bagaimana kabar|how are you)\b/.test(rawLower)) {
+        answer = `${greetPrefix} Kabar baik dan siap bantu. Kamu sendiri gimana, hari ini lancar?`;
       } else {
-        answer = `${greetPrefix} Ada yang bisa dibantu?`;
+        answer = pickFreshReply(
+          [
+            `${greetPrefix} Ada yang bisa dibantu?`,
+            `${greetPrefix} Lagi mau ngobrolin apa nih?`
+          ],
+          history
+        );
       }
     }
-    // 4. Matematika
+    // 10. Matematika
     else if (packet.intent === 'math') {
       try {
         const evalRes = safeEvaluateMath(packet.entities.mathExpression);
@@ -276,25 +368,25 @@ const MLReasoner = (() => {
         answer = `Hitungan itu belum bisa diproses: ${err.message}`;
       }
     }
-    // 5. Simpan Memori
+    // 11. Simpan Memori
     else if (packet.intent === 'memory_store') {
       const saved = options.savedFact;
       if (saved) {
-        answer = `Oke, sudah saya catat: ${saved.rawFact}.`;
+        answer = `Oke${callName}, sudah saya catat: ${saved.rawFact}.`;
       } else {
         answer = 'Coba tulis lebih jelas apa yang mau diingat, misalnya: Ingat game favorit saya adalah catur.';
       }
     }
-    // 6. Koreksi User
+    // 12. Koreksi User
     else if (packet.intent === 'correction') {
       const corr = options.correctionResult;
       if (corr && corr.updatedFact) {
-        answer = `Siap, sudah saya perbaiki jadi: ${corr.updatedFact.rawFact}.`;
+        answer = `Siap${callName}, sudah saya perbaiki jadi: ${corr.updatedFact.rawFact}.`;
       } else {
-        answer = 'Oke paham, makasih koreksinya. Kita lanjut pakai info yang benar.';
+        answer = `Oke paham${callName}, makasih koreksinya. Kita pakai info yang benar.`;
       }
     }
-    // 7. Cek Daftar Memori
+    // 13. Cek Daftar Memori
     else if (packet.intent === 'memory_recall') {
       if (allScopedFacts.length === 0) {
         answer = 'Belum ada catatan yang tersimpan di memori sekarang.';
@@ -303,11 +395,11 @@ const MLReasoner = (() => {
         answer = `Ini hal-hal yang saya ingat:\n${list}`;
       }
     }
-    // 8. Coding
+    // 14. Coding
     else if (packet.intent === 'coding') {
       answer = generateCodeResponse(packet);
     }
-    // 9. Analisis Workspace
+    // 15. Analisis Workspace
     else if (packet.intent === 'workspace_analysis' && workspaceInfo) {
       const fileList = workspaceInfo.files || [];
       if (fileList.length === 0) {
@@ -317,25 +409,27 @@ const MLReasoner = (() => {
         answer = `Isi workspace ${workspaceInfo.name} (${fileList.length} item):\n${preview}`;
       }
     }
-    // 10. Percakapan Umum yang Nyambung
+    // 16. Fallback percakapan umum yang natural & kontekstual
     else {
-      const callName = knownUserName ? ` ${knownUserName}` : '';
-
       if (memories.length > 0) {
         const memText = memories.map((m) => m.rawFact).join(', ');
-        answer = `Nyambung sama catatan yang kamu simpan (${memText}), maksud kamu soal "${packet.raw}" bagian mananya yang mau dibahas lebih jauh${callName}?`;
+        answer = `Nyambung sama catatan kamu (${memText}), soal "${packet.raw}" bagian mana yang mau kamu bahas lebih detail${callName}?`;
       } else if (/\?$/.test(packet.raw) || /^(apa|kenapa|gimana|bagaimana|mengapa|kapan|dimana|jelaskan|ceritain)\b/.test(rawLower)) {
-        if (thinkingLevel === 'Low') {
-          answer = `Singkatnya soal "${packet.raw}": itu tergantung tujuan utamanya mau dibuat simpel atau detail. Kamu lagi butuh versi cepatnya atau penjelasan lengkapnya${callName}?`;
-        } else {
-          answer = `Soal "${packet.raw}", intinya ada dua hal yang perlu dilihat: tujuan akhirnya dan cara paling praktis buat mencapainya. Kalau kamu kasih konteks sedikit lagi, saya bisa kasih jawaban yang langsung pas buat kebutuhan kamu${callName}.`;
-        }
-      } else if (/\b(makasih|terima kasih|thanks|thx|mantap|keren|oke|ok|siap|sip)\b/.test(rawLower)) {
-        answer = `Sama-sama${callName}! Kalau ada hal lain yang mau dibahas atau dicoba, langsung ketik aja.`;
-      } else if (/\b(bego|bodoh|goblok|tolol|jelek|gak nyambung|ganyambung)\b/.test(rawLower)) {
-        answer = `Maaf kalau jawaban sebelumnya kurang nyambung${callName}. Sekarang saya sudah dibikin lebih simpel dan langsung ke intinya. Coba tes lagi aja!`;
+        answer = pickFreshReply(
+          [
+            `Menarik juga pertanyaan soal "${packet.raw}" itu${callName}. Boleh cerita konteks sedikit lagi biar jawaban saya pas sama yang kamu cari?`,
+            `Soal "${packet.raw}", tergantung sudut pandang atau tujuan yang kamu mau${callName}. Kamu lagi butuh penjelasan singkat atau contoh langsungnya?`
+          ],
+          history
+        );
       } else {
-        answer = `Paham${callName}. Terus soal "${packet.raw}" itu, kamu mau kita apain atau lanjut ke bagian mana?`;
+        answer = pickFreshReply(
+          [
+            `Menarik${callName}, terus gimana ceritanya soal "${packet.raw}" itu?`,
+            `Sip${callName}, saya dengerin. Mau dilanjutin ceritanya atau ada pertanyaan soal itu?`
+          ],
+          history
+        );
       }
     }
 
