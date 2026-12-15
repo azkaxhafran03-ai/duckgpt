@@ -1,323 +1,244 @@
 /**
- * ModuleLocal 1.0 — File 3: Natural Response & Compositional App Reasoner
+ * ModuleLocal 1.0 (Jalur B) — File 3: Statistical Markov Chain & Vector Reasoner
  */
 
 const MLReasoner = (() => {
   'use strict';
 
-  function pickFreshReply(candidates, history = []) {
-    if (!Array.isArray(candidates) || candidates.length === 0) return '';
-    if (candidates.length === 1) return candidates[0];
+  const markovTransitions = new Map();
+  const markovStarters = [];
+  let markovTrained = false;
 
-    const recentAssistantTexts = new Set(
-      history
-        .filter((m) => m.role === 'assistant')
-        .slice(-5)
-        .map((m) => String(m.content || '').trim())
-    );
+  // Latih rantai Markov dari korpus Kamus, Hewan, dan Memori
+  function trainMarkovCorpus(extraSentences = []) {
+    markovTransitions.clear();
+    markovStarters.length = 0;
 
-    const unused = candidates.filter((c) => !recentAssistantTexts.has(c.trim()));
-    const pool = unused.length > 0 ? unused : candidates;
-    return pool[Math.floor(Math.random() * pool.length)];
+    const corpusSentences = [
+      'Saya siap membantu merakit aplikasi web atau menjawab pertanyaan seputar pengetahuan.',
+      'Kamu bisa meminta pembuatan generator angka acak, kalkulator, atau toko belanja.',
+      'Setiap fakta baru dan ciri hewan yang kamu ajarkan akan tersimpan di memori lokal.',
+      'Silakan sebutkan parameter atau data tambahan yang ingin kamu masukkan ke sistem.',
+      'Informasi tersebut sudah saya catat dan siap digunakan kapan saja.',
+      ...extraSentences
+    ];
+
+    if (typeof LibKamus !== 'undefined') {
+      for (const e of LibKamus.ENTRIES) {
+        corpusSentences.push(e.arti);
+        corpusSentences.push(e.penggunaan);
+      }
+    }
+
+    for (const sentence of corpusSentences) {
+      const words = String(sentence || '').trim().split(/\s+/).filter(Boolean);
+      if (words.length < 3) continue;
+      markovStarters.push(words[0]);
+
+      for (let i = 0; i < words.length - 1; i++) {
+        const curr = words[i].toLowerCase();
+        const next = words[i + 1];
+        if (!markovTransitions.has(curr)) markovTransitions.set(curr, []);
+        markovTransitions.get(curr).push(next);
+      }
+    }
+
+    markovTrained = true;
+  }
+
+  // Menghasilkan kalimat organik berdasarkan kata pemicu (seed)
+  function generateMarkovSentence(seedWords = [], maxWords = 18) {
+    if (!markovTrained) trainMarkovCorpus();
+
+    let current = null;
+    for (const s of seedWords) {
+      const k = String(s || '').toLowerCase();
+      if (markovTransitions.has(k)) {
+        current = s.charAt(0).toUpperCase() + s.slice(1);
+        break;
+      }
+    }
+
+    if (!current) {
+      current = markovStarters[Math.floor(Math.random() * markovStarters.length)] || 'Siap';
+    }
+
+    const result = [current];
+    for (let i = 0; i < maxWords - 1; i++) {
+      const key = current.toLowerCase().replace(/[.,!?]+$/, '');
+      const candidates = markovTransitions.get(key);
+      if (!candidates || candidates.length === 0) break;
+
+      const nextWord = candidates[Math.floor(Math.random() * candidates.length)];
+      result.push(nextWord);
+      current = nextWord;
+      if (/[.!?]$/.test(nextWord) && result.length >= 6) break;
+    }
+
+    let text = result.join(' ');
+    if (!/[.!?]$/.test(text)) text += '.';
+    return text;
   }
 
   function safeEvaluateMath(rawExpr) {
     const steps = [];
     let expr = String(rawExpr || '').trim();
-
-    expr = expr.replace(/Math\.sqrt\((\d+(?:\.\d+)?)\)/g, (_, numStr) => {
-      const val = Math.sqrt(parseFloat(numStr));
-      steps.push(`akar dari ${numStr} = ${val}`);
-      return String(val);
+    expr = expr.replace(/Math\.sqrt\((\d+(?:\.\d+)?)\)/g, (_, n) => {
+      const v = Math.sqrt(parseFloat(n));
+      steps.push(`akar(${n}) = ${v}`);
+      return String(v);
     });
 
-    const tokens = tokenizeMath(expr);
-    if (!tokens || tokens.length === 0) throw new Error('Ekspresi matematika tidak valid.');
-
-    let pos = 0;
-    const peek = () => tokens[pos] || null;
-    const consume = () => tokens[pos++];
-
-    function parseExpr() {
-      let left = parseTerm();
-      while (peek() === '+' || peek() === '-') {
-        const op = consume();
-        const right = parseTerm();
-        const prev = left;
-        left = op === '+' ? left + right : left - right;
-        steps.push(`${formatNumber(prev)} ${op} ${formatNumber(right)} = ${formatNumber(left)}`);
-      }
-      return left;
-    }
-
-    function parseTerm() {
-      let left = parsePower();
-      while (peek() === '*' || peek() === '/' || peek() === '%') {
-        const op = consume();
-        const right = parsePower();
-        if ((op === '/' || op === '%') && right === 0) throw new Error('Tidak bisa membagi dengan nol.');
-        const prev = left;
-        if (op === '*') left = left * right;
-        else if (op === '/') left = left / right;
-        else left = left % right;
-        steps.push(`${formatNumber(prev)} ${op} ${formatNumber(right)} = ${formatNumber(left)}`);
-      }
-      return left;
-    }
-
-    function parsePower() {
-      const base = parseUnary();
-      if (peek() === '**') {
-        consume();
-        const exp = parsePower();
-        const res = Math.pow(base, exp);
-        steps.push(`${formatNumber(base)} ^ ${formatNumber(exp)} = ${formatNumber(res)}`);
-        return res;
-      }
-      return base;
-    }
-
-    function parseUnary() {
-      if (peek() === '+') { consume(); return parseUnary(); }
-      if (peek() === '-') { consume(); return -parseUnary(); }
-      return parsePrimary();
-    }
-
-    function parsePrimary() {
-      const tok = peek();
-      if (tok === '(') {
-        consume();
-        const val = parseExpr();
-        if (consume() !== ')') throw new Error('Kurung tutup tidak ditemukan.');
-        return val;
-      }
-      if (typeof tok === 'number' && !Number.isNaN(tok)) {
-        consume();
-        return tok;
-      }
-      throw new Error(`Karakter tidak dikenali: ${tok}`);
-    }
-
-    const result = parseExpr();
-    if (pos !== tokens.length) throw new Error('Format perhitungan kurang tepat.');
-
-    return { result, formattedResult: formatNumber(result), steps };
-  }
-
-  function tokenizeMath(expr) {
-    const tokens = [];
-    let i = 0;
-    while (i < expr.length) {
-      const ch = expr[i];
-      if (/\s/.test(ch)) { i++; continue; }
-      if (expr.slice(i, i + 2) === '**') { tokens.push('**'); i += 2; continue; }
-      if ('+-*/%()'.includes(ch)) { tokens.push(ch); i++; continue; }
-      if (/[0-9.]/.test(ch)) {
-        let numStr = '';
-        while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
-        const parsed = parseFloat(numStr);
-        if (Number.isNaN(parsed)) return null;
-        tokens.push(parsed);
-        continue;
-      }
-      return null;
-    }
-    return tokens;
-  }
-
-  function formatNumber(n) {
-    if (!Number.isFinite(n)) return String(n);
-    if (Number.isInteger(n)) return n.toLocaleString('id-ID');
-    return Number(n.toFixed(6)).toString();
-  }
-
-  function findStoredUserName(allFacts = []) {
-    const found = allFacts.find((f) => f.key === 'nama user' || f.key === 'nama saya' || f.key === 'nama');
-    return found ? found.value : null;
+    const sanitized = expr.replace(/[^0-9+\-*/().% ]/g, '');
+    const value = Function(`"use strict"; return (${sanitized});`)();
+    if (!Number.isFinite(value)) throw new Error('Hasil tidak terdefinisi.');
+    return {
+      formatted: Number.isInteger(value) ? value.toLocaleString('id-ID') : Number(value.toFixed(6)).toString(),
+      steps
+    };
   }
 
   function reason(packet, options = {}) {
-    const thinkingLevel = options.thinkingLevel || 'Medium';
-    const memories = options.memories || [];
-    const allScopedFacts = options.allScopedFacts || [];
-    const workspaceInfo = options.workspaceInfo || null;
-    const history = options.history || [];
-    const rawLower = packet.raw.toLowerCase();
+    const allFacts = options.allScopedFacts || [];
+    const userFact = allFacts.find((f) => f.key === 'nama user' || f.key === 'nama saya');
+    const userName = userFact ? userFact.value : '';
+    const prefix = userName ? `${userName}, ` : '';
 
-    const knownUserName = findStoredUserName(allScopedFacts) || findStoredUserName(memories);
-    const callName = knownUserName ? ` ${knownUserName}` : '';
     let answer = '';
     let nextPendingAction = null;
 
+    // 1. Jika sedang menyelesaikan pembelajaran hewan baru
     if (options.learnedAnimalResult) {
       const la = options.learnedAnimalResult;
-      answer = `Terima kasih${callName}! Ciri-ciri ${la.nama} sudah saya pelajari dan simpan ke library:\n${la.ciri}\n\nSekarang kalau kamu tanya tentang ${la.nama} lagi, saya sudah tahu.`;
+      answer = `${prefix}data ciri-ciri ${la.nama} (${la.ciri}) telah dipelajari ke vektor pengetahuan lokal.`;
+      return { answer, nextPendingAction: null };
     }
-    else if (options.customizedAppResult) {
+
+    // 2. Jika sedang memodifikasi aplikasi aktif secara iteratif
+    if (options.customizedAppResult) {
       const app = options.customizedAppResult;
-      answer = `Siap${callName}, ${app.title} sudah saya perbarui sesuai permintaanmu:\n\n${app.code}\n\nKalau masih ada yang mau diubah lagi, tinggal bilang saja.`;
+      answer = `${prefix}komponen ${app.title} telah dirakit ulang dengan parameter barumu:\n\n${app.code}`;
+      return { answer, nextPendingAction: options.previousPendingAction || null };
     }
-    else if (packet.intent === 'user_intro') {
-      const name = packet.entities.userName;
-      answer = pickFreshReply(
-        [
-          `Halo ${name}! Senang kenalan sama kamu. Nama kamu sudah saya simpan. Ada yang mau kita kerjain hari ini?`,
-          `Hai ${name}, salam kenal! Sekarang saya sudah ingat nama kamu. Mau bahas atau bikin apa nih?`
-        ],
-        history
-      );
-    }
-    else if (packet.intent === 'ask_user_name') {
-      answer = knownUserName
-        ? `Nama kamu ${knownUserName}.`
-        : 'Kamu belum kasih tahu nama kamu. Kenalan dulu aja, tinggal ketik misalnya: halo aku Azka.';
-    }
-    else if (packet.intent === 'build_app' && typeof LibCoding !== 'undefined') {
-      const built = LibCoding.analyzeAndBuildApp(packet.entities.buildTopic, packet.raw);
-      answer = `Siap${callName}, ${built.title} sudah saya buatkan di bawah ini:\n\n${built.code}\n\n${built.followUpQuestion}`;
-      nextPendingAction = {
-        type: 'customize_app',
-        archetype: built.archetype,
-        subType: built.subType,
-        title: built.title
-      };
-    }
-    else if (packet.intent === 'animal_query' && packet.entities.animalMatches.length > 0) {
-      const animal = packet.entities.animalMatches[0];
-      if (animal.ciri) {
-        answer = [
-          `Hewan: ${animal.nama}`,
-          animal.jenis ? `Jenis: ${animal.jenis}` : null,
-          animal.habitat ? `Habitat: ${animal.habitat}` : null,
-          animal.makanan ? `Makanan: ${animal.makanan}` : null,
-          `Ciri-ciri: ${animal.ciri}`
-        ]
-          .filter(Boolean)
-          .join('\n');
-      } else {
-        answer = `Di library ku hewan ${animal.nama} itu sudah ada, tapi ciri-cirinya belum ada. Mungkin kamu bisa kasih tahu ciri-cirinya?`;
-        nextPendingAction = {
-          type: 'learn_animal',
-          animalKey: animal.key,
-          animalName: animal.nama
-        };
+
+    // 3. Pemrosesan berbasis domain hasil kemiripan vektor tertinggi
+    switch (packet.domain) {
+      case 'user_intro': {
+        const name = packet.signals.introName;
+        answer = `Halo ${name}! Identitasmu sudah tersimpan di memori vektor lokal. ${generateMarkovSentence(['saya', 'kamu'], 14)}`;
+        break;
       }
-    }
-    else if (packet.intent === 'coding_reference' && packet.entities.codingTopic) {
-      const topic = packet.entities.codingTopic;
-      answer = `Di ${topic.lang}, ${topic.name} berfungsi untuk:\n${topic.fungsi}\n\nContoh penggunaannya:\n${topic.contoh}`;
-    }
-    else if (packet.intent === 'kamus_define' && packet.entities.dictEntry) {
-      const d = packet.entities.dictEntry;
-      answer = `Kata "${d.kata}" artinya: ${d.arti}\n\nContoh penggunaan:\n${d.penggunaan}`;
-    }
-    else if (packet.intent === 'firebase_workspace') {
-      if (workspaceInfo && workspaceInfo.firebase && workspaceInfo.firebase.apiKey && workspaceInfo.firebase.databaseURL) {
-        const fb = workspaceInfo.firebase;
-        answer =
-          `Workspace ${workspaceInfo.name} sudah terhubung ke Firebase.\n` +
-          `Database URL: ${fb.databaseURL}\n\n` +
-          `import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";\n` +
-          `import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";\n\n` +
-          `const firebaseConfig = {\n` +
-          `  apiKey: "${fb.apiKey}",\n` +
-          `  databaseURL: "${fb.databaseURL}"\n` +
-          `};\n\n` +
-          `const app = initializeApp(firebaseConfig);\n` +
-          `const db = getDatabase(app);`;
-      } else {
-        answer = 'Untuk menghubungkan project ke Firebase, buka tab Firebase di dalam Workspace kamu lalu masukkan API Key dan Database URL.';
+
+      case 'ask_user_name': {
+        answer = userName
+          ? `Berdasarkan memori lokal, nama kamu adalah ${userName}.`
+          : 'Belum ada data namamu di memori. Sebutkan saja namamu untuk menyimpannya.';
+        break;
       }
-    }
-    else if (packet.intent === 'affection_compliment') {
-      answer = `Makasih banyak${callName}! Senang bisa nemenin kamu. Mau kita bikin atau bahas apa sekarang?`;
-    }
-    else if (packet.intent === 'bored_entertainment') {
-      answer = `Kalau lagi gabut${callName}, coba minta saya buatkan generator angka acak, mini game suit, atau ajarin saya ciri-ciri hewan purba seperti Trex!`;
-    }
-    else if (packet.intent === 'thanks_appreciation') {
-      answer = `Sama-sama${callName}! Kalau ada hal lain yang mau dibuat atau ditanyakan, langsung ketik saja.`;
-    }
-    else if (packet.intent === 'farewell') {
-      answer = `Siap${callName}, selamat istirahat! Sampai ketemu lagi nanti.`;
-    }
-    else if (packet.intent === 'greeting_identity') {
-      const greet = knownUserName ? `Halo ${knownUserName}!` : 'Halo!';
-      if (/\b(siapa kamu|kamu siapa|who are you)\b/.test(rawLower)) {
-        answer = `${greet} Saya ModuleLocal 1.0 yang dilengkapi Kamus Bahasa Indonesia, Library Hewan dengan fitur belajar mandiri, serta pembuat kode web otomatis.`;
-      } else if (/\b(apa kabar|gimana kabar|bagaimana kabar)\b/.test(rawLower)) {
-        answer = `${greet} Kabar baik dan siap bantu. Kamu sendiri gimana hari ini?`;
-      } else {
-        answer = `${greet} Ada yang bisa dibantu?`;
-      }
-    }
-    else if (packet.intent === 'math') {
-      try {
-        const evalRes = safeEvaluateMath(packet.entities.mathExpression);
-        if (thinkingLevel === 'Low' || evalRes.steps.length <= 1) {
-          answer = `Hasilnya ${evalRes.formattedResult}.`;
-        } else {
-          const stepLines = evalRes.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n');
-          answer = `Langkah hitungnya:\n${stepLines}\n\nJadi hasil akhirnya ${evalRes.formattedResult}.`;
+
+      case 'math': {
+        try {
+          const res = safeEvaluateMath(packet.signals.mathExpression);
+          answer = `${prefix}hasil perhitungan ${packet.signals.mathExpression} adalah ${res.formatted}.`;
+        } catch (err) {
+          answer = `Ekspresi matematika tidak dapat dievaluasi: ${err.message}`;
         }
-      } catch (err) {
-        answer = `Hitungan itu belum bisa diproses: ${err.message}`;
+        break;
       }
-    }
-    else if (packet.intent === 'memory_store') {
-      const saved = options.savedFact;
-      answer = saved
-        ? `Oke${callName}, sudah saya catat: ${saved.rawFact}.`
-        : 'Tulis informasi yang mau diingat dengan jelas, misalnya: Ingat game favorit saya adalah catur.';
-    }
-    else if (packet.intent === 'correction') {
-      const corr = options.correctionResult;
-      answer = corr && corr.updatedFact
-        ? `Siap${callName}, sudah saya perbaiki jadi: ${corr.updatedFact.rawFact}.`
-        : `Oke paham${callName}, makasih koreksinya.`;
-    }
-    else if (packet.intent === 'memory_recall') {
-      if (allScopedFacts.length === 0) {
-        answer = 'Belum ada catatan fakta yang tersimpan di memori.';
-      } else {
-        const list = allScopedFacts.map((f, i) => `${i + 1}. ${f.rawFact}`).join('\n');
-        answer = `Ini hal-hal yang saya ingat:\n${list}`;
+
+      case 'build_app': {
+        const synthesized = LibCoding.synthesizeApp(packet.signals.buildGoal, packet.raw);
+        answer = `${prefix}berikut kode aplikasi ${synthesized.title} yang dirakit dari modul [${synthesized.nodeIds.join(', ')}]:\n\n${synthesized.code}\n\nSebutkan parameter tambahan (rentang angka, daftar item, atau harga) jika ingin langsung memodifikasinya.`;
+        nextPendingAction = {
+          type: 'customize_app',
+          title: synthesized.title,
+          nodeIds: synthesized.nodeIds
+        };
+        break;
       }
-    }
-    else if (packet.intent === 'coding_general') {
-      answer = `Kamu bisa minta saya buatkan apa saja${callName}—misalnya "buatkan generator angka random dari 9 sampai 1000", "buatkan kalkulator", "buatkan website belanja"—atau tanya kegunaan tag HTML seperti <button>.`;
-    }
-    else if (packet.intent === 'workspace_analysis' && workspaceInfo) {
-      const fileList = workspaceInfo.files || [];
-      answer = fileList.length === 0
-        ? `Workspace ${workspaceInfo.name} aktif, tapi foldernya masih kosong atau belum diberi izin baca.`
-        : `Isi workspace ${workspaceInfo.name} (${fileList.length} item):\n${fileList.slice(0, 20).join('\n')}`;
-    }
-    else {
-      if (memories.length > 0) {
-        const memText = memories.map((m) => m.rawFact).join(', ');
-        answer = `Nyambung sama catatan kamu (${memText}), bagian mana dari "${packet.raw}" yang mau kamu kerjakan${callName}?`;
-      } else {
-        answer = pickFreshReply(
-          [
-            `Paham${callName}. Kalau mau saya buatkan sesuatu, tinggal sebutkan saja (contoh: buatkan generator angka, kalkulator, atau website toko), atau tanya ciri hewan dan tag HTML.`,
-            `Sip${callName}, jelaskan sedikit lebih spesifik apa yang ingin kamu buat atau tanyakan supaya langsung saya eksekusi.`
-          ],
-          history
-        );
+
+      case 'animal': {
+        const animal = packet.topMatch.payload;
+        if (animal && animal.ciri) {
+          answer = [
+            `Entitas Hewan: ${animal.nama}`,
+            animal.jenis ? `Klasifikasi: ${animal.jenis}` : null,
+            animal.habitat ? `Habitat: ${animal.habitat}` : null,
+            `Karakteristik: ${animal.ciri}`
+          ].filter(Boolean).join('\n');
+        } else if (animal) {
+          answer = `Entitas ${animal.nama} terdaftar di indeks hewan punah, namun vektor ciri-cirinya masih kosong. Tuliskan ciri-cirinya agar saya pelajari.`;
+          nextPendingAction = {
+            type: 'learn_animal',
+            animalKey: animal.key,
+            animalName: animal.nama
+          };
+        }
+        break;
+      }
+
+      case 'coding_ref': {
+        const ref = packet.topMatch.payload;
+        answer = `[${ref.lang}] ${ref.name}\nFungsi: ${ref.fungsi}\nSintaks: ${ref.contoh}`;
+        break;
+      }
+
+      case 'kamus': {
+        const entry = packet.topMatch.payload;
+        answer = `Lema "${entry.kata}" (${entry.kategori}): ${entry.arti}\nContoh: ${entry.penggunaan}`;
+        break;
+      }
+
+      case 'memory_store': {
+        answer = options.savedFact
+          ? `${prefix}fakta "${options.savedFact.rawFact}" berhasil diindeks ke memori.`
+          : 'Tuliskan fakta dengan format: Ingat [subjek] adalah [nilai].';
+        break;
+      }
+
+      case 'memory_recall': {
+        answer = allFacts.length === 0
+          ? 'Memori vektor masih kosong.'
+          : `Fakta terindeks saat ini:\n${allFacts.map((f, i) => `${i + 1}. ${f.rawFact}`).join('\n')}`;
+        break;
+      }
+
+      case 'memory_fact': {
+        const fact = packet.topMatch.payload;
+        answer = `${prefix}berdasarkan catatan memori yang paling relevan: ${fact.rawFact}.`;
+        break;
+      }
+
+      case 'firebase_workspace': {
+        const ws = options.workspaceInfo;
+        if (ws && ws.firebase && ws.firebase.apiKey && ws.firebase.databaseURL) {
+          answer = `Koneksi Firebase aktif untuk ${ws.name}:\nDatabase URL: ${ws.firebase.databaseURL}\nAPI Key: ${ws.firebase.apiKey}`;
+        } else {
+          answer = 'Konfigurasi Firebase belum diisi. Buka tab Firebase di Workspace untuk menghubungkan API Key dan Database URL.';
+        }
+        break;
+      }
+
+      default: {
+        // Sintesis generatif Markov + konteks memori terdekat
+        const memHint = (options.memories || []).map((m) => m.rawFact).join('; ');
+        const generated = generateMarkovSentence(packet.tokens, 16);
+        answer = memHint
+          ? `${prefix}${generated} (Konteks terkait: ${memHint})`
+          : `${prefix}${generated}`;
+        break;
       }
     }
 
     return {
       answer,
-      nextPendingAction,
-      thinkingTrace: [],
-      thinkingLevel
+      nextPendingAction
     };
   }
 
   return {
-    reason,
-    safeEvaluateMath
+    trainMarkovCorpus,
+    generateMarkovSentence,
+    reason
   };
 })();

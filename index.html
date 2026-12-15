@@ -465,14 +465,8 @@
   </div>
   <div id="toastBanner" class="toast-banner hidden" role="status"></div>
 
-  <!-- 7 MODULE ENGINE & LIBRARIES -->
-  <script src="engine/lib-kamus.js?v=3"></script>
-  <script src="engine/lib-animals.js?v=3"></script>
-  <script src="engine/lib-coding.js?v=3"></script>
-  <script src="engine/ml-reader.js?v=3"></script>
-  <script src="engine/ml-memory.js?v=3"></script>
-  <script src="engine/ml-reasoner.js?v=3"></script>
-  <script src="engine/modulelocal-1.0.js?v=3"></script>
+  <!-- SATU PINTU ENGINE MASTER BOOTLOADER -->
+  <script src="engine/engine-master.js"></script>
 
   <script>
     const DuckGPTDB = (() => {
@@ -845,13 +839,13 @@
           <div class="page-inner">
             <section class="hero-banner">
               <div>
-                <span class="badge badge-standard" style="margin-bottom:10px;">ModuleLocal 1.0 · Compositional App Synthesizer</span>
+                <span class="badge badge-standard" style="margin-bottom:10px;">ModuleLocal 1.0 · Vector & Compositional Engine</span>
                 <h1 class="hero-heading">Halo, ${DuckGPTUI.escapeHTML(userName)}.</h1>
-                <p class="card-subtitle" style="margin-top:6px;">Minta buatkan web/alat apapun (generator angka, kalkulator, toko belanja, mini game), tanya ciri hewan punah seperti Trex, atau cek tag HTML.</p>
+                <p class="card-subtitle" style="margin-top:6px;">Minta buatkan web/alat apapun (generator angka, kalkulator, toko belanja, timer, mini game), tanya ciri hewan punah seperti Trex, atau cek tag HTML.</p>
               </div>
               <div class="mode-choice-grid">
                 <button type="button" class="mode-card" id="btnStartChat">
-                  <div><h2 class="card-title">Chat Mode</h2><p class="card-subtitle" style="margin-top:4px;">Percakapan lokal cerdas dengan pembuatan kode instan & belajar mandiri.</p></div>
+                  <div><h2 class="card-title">Chat Mode</h2><p class="card-subtitle" style="margin-top:4px;">Percakapan lokal dengan vektor TF-IDF, Markov Chain, dan pembuatan kode otomatis.</p></div>
                 </button>
                 <button type="button" class="mode-card" id="btnStartWs">
                   <div><h2 class="card-title">Workspace Mode</h2><p class="card-subtitle" style="margin-top:4px;">Kelola folder lokal dan hubungkan project ke Firebase.</p></div>
@@ -1217,7 +1211,7 @@
           <div class="page-inner">
             <div class="card">
               <h2 class="card-title" style="margin-bottom:6px;">Local Agents</h2>
-              <p class="card-subtitle">Semua agent berjalan di atas ModuleLocal 1.0 dan ke-3 Library (Kamus, Hewan, dan Coding).</p>
+              <p class="card-subtitle">Semua agent dimuat melalui EngineMaster (v${EngineMaster.ENGINE_VERSION}) di atas ModuleLocal 1.0.</p>
             </div>
           </div>
         `;
@@ -1291,7 +1285,13 @@
         });
       }
 
-      init();
+      // Menunggu EngineMaster selesai memuat semua modul JS sebelum aplikasi dimulai
+      EngineMaster.ready
+        .then(() => init())
+        .catch((err) => {
+          console.error('EngineMaster Error:', err);
+          alert('Gagal memuat modul engine: ' + err.message);
+        });
     })();
   </script>
 </body>
