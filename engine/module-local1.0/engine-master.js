@@ -1,22 +1,28 @@
 /**
- * DuckGPT — Engine Master Bootloader
+ * DuckGPT — Engine Master Bootloader (Arsitektur 3 Folder: memory, personality, modulelocal)
  */
 
 const EngineMaster = (() => {
   'use strict';
 
-  const ENGINE_VERSION = '6';
+  const ENGINE_VERSION = '8';
   const BASE_PATH = 'engine/';
 
   const MODULES = [
-    'lib-kamus.js',
-    'lib-animals.js',
-    'lib-coding.js',
-    'ml-websearch.js',
-    'ml-reader.js',
-    'ml-memory.js',
-    'ml-reasoner.js',
-    'modulelocal-1.0.js'
+    // Folder 1: Shared Memory
+    'memory/ml-memory.js',
+
+    // Folder 2: Shared Personality Engine
+    'personality/duck-personality.js',
+
+    // Folder 3: ModuleLocal 1.0 Core & Libraries
+    'modulelocal/lib-kamus.js',
+    'modulelocal/lib-animals.js',
+    'modulelocal/lib-coding.js',
+    'modulelocal/web-researcher.js',
+    'modulelocal/ml-reader.js',
+    'modulelocal/ml-reasoner.js',
+    'modulelocal/modulelocal-1.0.js'
   ];
 
   function loadScript(src) {

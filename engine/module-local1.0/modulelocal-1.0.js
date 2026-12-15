@@ -1,46 +1,22 @@
 /**
- * ModuleLocal 1.0 — File 4: Conversational & Hybrid Online/Offline Orchestrator
+ * ModuleLocal 1.0 — Orchestrator (engine/modulelocal/modulelocal-1.0.js)
  */
 
 const ModuleLocalEngine = (() => {
   'use strict';
 
   const MODEL_ID = 'ModuleLocal 1.0';
-  const DELAY_MAP = { Low: 100, Medium: 200, Hard: 320, Extra: 480 };
+  const DELAY_MAP = { Low: 80, Medium: 180, Hard: 300, Extra: 450 };
 
   let pendingAction = null;
   let initialized = false;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  async function syncVectorSpace(scope = 'global') {
+  async function initSharedMemory() {
     await MLMemory.openMemDB();
     await MLMemory.syncAllLearnedAnimalsToLibrary();
-    const facts = await MLMemory.listFacts(scope);
-    MLReader.buildKnowledgeIndex(facts);
     initialized = true;
-    return facts;
-  }
-
-  function isTopicShiftOrGreeting(packet) {
-    const cancelDomains = new Set([
-      'greeting',
-      'identity',
-      'user_intro',
-      'ask_user_name',
-      'build_app',
-      'animal',
-      'coding_ref',
-      'math',
-      'memory_store',
-      'memory_recall',
-      'firebase_workspace'
-    ]);
-    if (cancelDomains.has(packet.domain)) return true;
-    if (/^(tidak|gak|ga|sudah|cukup|oke|sip|makasih|terima kasih|batal|ganti topik)$/i.test(packet.normalized)) {
-      return true;
-    }
-    return false;
   }
 
   async function generate(promptText, context = {}) {
@@ -48,11 +24,12 @@ const ModuleLocalEngine = (() => {
     const thinkingLevel = context.thinkingLevel || 'Medium';
     const history = Array.isArray(context.history) ? context.history : [];
 
-    const allScopedFacts = !initialized ? await syncVectorSpace(scope) : await MLMemory.listFacts(scope);
-    const packet = MLReader.analyze(promptText, { extraFacts: allScopedFacts });
+    if (!initialized) await initSharedMemory();
 
-    // Jika pengguna menyapa ("halo") atau ganti topik, lepaskan mode modifikasi aplikasi lama
-    if (pendingAction && isTopicShiftOrGreeting(packet)) {
+    const packet = MLReader.analyze(promptText);
+
+    // Lepas mode modifikasi aplikasi jika user ganti topik, menyapa, atau ganti sifat
+    if (pendingAction && packet.domain !== 'casual_chat') {
       pendingAction = null;
     }
 
@@ -61,7 +38,6 @@ const ModuleLocalEngine = (() => {
     let customizedAppResult = null;
     let webSearchResult = null;
 
-    // 1. Pembelajaran Ciri Hewan Mandiri
     if (pendingAction && pendingAction.type === 'learn_animal' && packet.raw.length >= 4) {
       const cleanedTraits = packet.raw
         .replace(new RegExp(`^(?:ciri\\s*(?:ciri)?\\s*)?${pendingAction.animalName}\\s*(?:itu|adalah|punya)?\\s*`, 'i'), '')
@@ -73,52 +49,44 @@ const ModuleLocalEngine = (() => {
         cleanedTraits || packet.raw
       );
       pendingAction = null;
-      await syncVectorSpace(scope);
-    }
-    // 2. Modifikasi Aplikasi yang Baru Dibuat (hanya jika pesan relevan dengan parameter aplikasi)
-    else if (pendingAction && pendingAction.type === 'customize_app') {
-      const hasNumbersOrList = /\d+/.test(packet.raw) || /[,;\n]/.test(packet.raw) || /\b(tambah|ubah|ganti|rentang|sampai|harga|item|barang)\b/i.test(packet.raw);
-      if (hasNumbersOrList) {
+    } else if (pendingAction && pendingAction.type === 'customize_app') {
+      const hasParams = /\d+/.test(packet.raw) || /[,;\n]/.test(packet.raw) || /\b(tambah|ubah|ganti|rentang|sampai|harga|item|barang)\b/i.test(packet.raw);
+      if (hasParams) {
         customizedAppResult = LibCoding.synthesizeApp(pendingAction.title, packet.raw, pendingAction);
       } else {
         pendingAction = null;
       }
     }
 
-    // 3. Simpan Fakta Memori
     if (!learnedAnimalResult && !customizedAppResult) {
       if (packet.domain === 'user_intro' && packet.signals.introName) {
-        savedFact = await MLMemory.learnFact(`nama user adalah ${packet.signals.introName}`, scope);
-        await syncVectorSpace(scope);
+        savedFact = await MLMemory.learnFact(`nama user adalah ${packet.signals.introName}`, 'global');
       } else if (packet.domain === 'memory_store') {
         savedFact = await MLMemory.learnFact(packet.raw, scope);
-        await syncVectorSpace(scope);
       }
     }
 
-    // 4. Web Search Otomatis jika terhubung internet & pertanyaan bersifat informasi/diskusi
     if (
       !learnedAnimalResult &&
       !customizedAppResult &&
-      packet.domain === 'web_or_discussion' &&
+      packet.domain === 'web_search' &&
       typeof MLWebSearch !== 'undefined' &&
       MLWebSearch.isOnline()
     ) {
       webSearchResult = await MLWebSearch.search(packet.raw);
     }
 
-    const updatedFacts = await MLMemory.listFacts(scope);
-    const relevantMemories = await MLMemory.retrieveRelevant(packet.normalized, scope, 3);
+    const globalFacts = await MLMemory.listFacts('global');
+    const scopedFacts = scope === 'global' ? globalFacts : [...globalFacts, ...(await MLMemory.listFacts(scope))];
 
-    await sleep(DELAY_MAP[thinkingLevel] || 200);
+    await sleep(DELAY_MAP[thinkingLevel] || 180);
 
     const output = MLReasoner.reason(packet, {
       thinkingLevel,
-      memories: relevantMemories,
       workspaceInfo: context.workspaceInfo || null,
       history,
       savedFact,
-      allScopedFacts: updatedFacts,
+      allScopedFacts: scopedFacts,
       learnedAnimalResult,
       customizedAppResult,
       previousPendingAction: pendingAction,
