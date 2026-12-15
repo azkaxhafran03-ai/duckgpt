@@ -14,7 +14,7 @@ const EngineMaster = (() => {
     'module_local/lib-kamus.js',
     'module_local/lib-animals.js',
     'module_local/lib-coding.js',
-    'module_local/web-researcher.js',
+    'module_local/web-research.js',
     'module_local/ml-reader.js',
     'module_local/ml-reasoner.js',
     'module_local/modulelocal-1.0.js'
