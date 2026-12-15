@@ -1,26 +1,22 @@
 /**
  * DuckGPT — Engine Master Bootloader
- * Satu pintu pemuat untuk seluruh modul & library di folder engine/
  */
 
 const EngineMaster = (() => {
   'use strict';
 
-  // Ubah angka versi ini sekali saja saat update kode agar browser selalu ambil versi terbaru
-  const ENGINE_VERSION = '5';
+  const ENGINE_VERSION = '6';
   const BASE_PATH = 'engine/';
 
-  // Cukup daftarkan semua file JS di folder engine/ di sini (urutan dari library dasar ke orchestrator)
   const MODULES = [
     'lib-kamus.js',
     'lib-animals.js',
     'lib-coding.js',
+    'ml-websearch.js',
     'ml-reader.js',
     'ml-memory.js',
     'ml-reasoner.js',
     'modulelocal-1.0.js'
-    // Nanti kalau ada file baru, tinggal tambah di bawah ini, misal:
-    // 'lib-matematika.js',
   ];
 
   function loadScript(src) {
