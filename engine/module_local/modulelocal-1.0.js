@@ -1,7 +1,7 @@
 /**
- * DuckGPT — ModuleLocal 1.0 (Neural-Inspired Semantic & Generative NLG Engine)
+ * DuckGPT — ModuleLocal 1.0 (Neural-Inspired Semantic & Direct Generative NLG Engine)
  * Arsitektur: Morphological Stemmer -> 128D Semantic Vectorizer -> Softmax Intent Classifier
- *             -> Spreading Activation Graph -> Compositional Discourse Realizer
+ *             -> Silent Cognitive Reasoner & Reader -> Spreading Activation Graph -> Direct NLG
  */
 const ModuleLocalEngine = (() => {
   'use strict';
@@ -41,7 +41,8 @@ const ModuleLocalEngine = (() => {
     jelasin: 'jelaskan', terangin: 'jelaskan', maksudnya: 'maksud',
     bedanya: 'beda', perbedaannya: 'beda', bandingin: 'banding',
     hitungin: 'hitung', berapakah: 'berapa', brp: 'berapa',
-    contohnya: 'contoh', misal: 'contoh', misalnya: 'contoh'
+    contohnya: 'contoh', misal: 'contoh', misalnya: 'contoh',
+    terenak: 'enak', terbaik: 'baik', terpopuler: 'populer', tercepat: 'cepat'
   };
 
   const STOPWORDS = new Set([
@@ -56,16 +57,13 @@ const ModuleLocalEngine = (() => {
     if (w.length <= 3) return w;
     if (SLANG_LEXICON[w]) w = SLANG_LEXICON[w];
 
-    // Hapus partikel & kata ganti milik
     w = w.replace(/(lah|kah|tah|pun)$/, '');
     w = w.replace(/(ku|mu|nya)$/, '');
 
-    // Hapus akhiran derivasional
     if (w.length > 5) {
       w = w.replace(/(kan|an|i)$/, '');
     }
 
-    // Hapus awalan umum
     if (w.length > 5) {
       if (/^(meng|meny)/.test(w)) w = w.replace(/^(meng|meny)/, '');
       else if (/^(mem|men|mer)/.test(w)) w = w.replace(/^(mem|men|mer)/, '');
@@ -127,24 +125,20 @@ const ModuleLocalEngine = (() => {
     const vec = new Float32Array(VECTOR_DIM);
     const { lemmas, contentLemmas } = tokenize(text);
 
-    // 1. Bobot tinggi untuk lemma inti (content words)
     for (let i = 0; i < contentLemmas.length; i++) {
       const lemma = contentLemmas[i];
       projectFeatureToVector(vec, `L:${lemma}`, 1.6);
 
-      // Character trigrams untuk toleransi typo & kemiripan morfologi
       const padded = `^${lemma}$`;
       for (let c = 0; c <= padded.length - 3; c++) {
         projectFeatureToVector(vec, `C3:${padded.slice(c, c + 3)}`, 0.45);
       }
     }
 
-    // 2. Bigram kontekstual untuk menangkap urutan makna
     for (let i = 0; i < lemmas.length - 1; i++) {
       projectFeatureToVector(vec, `B:${lemmas[i]}_${lemmas[i + 1]}`, 1.1);
     }
 
-    // L2 Normalization
     let norm = 0;
     for (let i = 0; i < VECTOR_DIM; i++) norm += vec[i] * vec[i];
     norm = Math.sqrt(norm) || 1;
@@ -169,12 +163,16 @@ const ModuleLocalEngine = (() => {
       'halo hai selamat pagi siang sore malam apa kabar bro',
       'tes ping cek apakah kamu aktif siap membantu'
     ],
+    LIST_RANKING: [
+      'top daftar rekomendasi urutan peringkat makanan minuman film game buku tempat wisata terbaik terenak terpopuler',
+      'sebutkan berikan macam jenis contoh terbaik pilihan populer di dunia indonesia'
+    ],
     DEFINITION_QA: [
       'apa itu pengertian definisi arti maksud konsep dari suatu istilah',
       'jelaskan tentang siapa itu fungsi utama kegunaan dan peran'
     ],
     HOW_TO_PROCEDURE: [
-      'bagaimana cara langkah tutorial panduan membuat membangun mengatur',
+      'bagaimana cara langkah tutorial panduan membuat membangun mengatur memasak',
       'proses tahapan strategi tips agar berhasil melakukan sesuatu'
     ],
     REASONING_ANALYSIS: [
@@ -218,22 +216,20 @@ const ModuleLocalEngine = (() => {
     const textLower = promptText.toLowerCase();
 
     for (const [intent, protoVec] of Object.entries(PROTOTYPE_VECTORS)) {
-      // Skor dasar dari Cosine Similarity ruang vektor
       let score = cosineSimilarity(queryVec, protoVec) * 4.2;
 
-      // Sinyal struktural (bukan hard-branching, tapi penambah bobot logit)
+      if (intent === 'LIST_RANKING' && /\b(top\s*\d+|daftar|rekomendasi|peringkat|terbaik|terenak|terpopuler|sebutkan\s*\d+)\b/.test(textLower)) score += 3.1;
       if (intent === 'MATH_LOGIC' && /\d+\s*[\+\-\*\/x×÷%^]\s*\d+/.test(textLower)) score += 3.2;
-      if (intent === 'CODING_ASSIST' && /[`{};()=>]|function|const|let|var|html|css|js|sql|api/.test(textLower)) score += 2.4;
-      if (intent === 'COMPARISON' && /\b(vs|versus|banding|beda|pilih mana)\b/.test(textLower)) score += 2.2;
-      if (intent === 'HOW_TO_PROCEDURE' && /\b(bagaimana|cara|langkah|tutorial|panduan|buat)\b/.test(textLower)) score += 1.9;
-      if (intent === 'REASONING_ANALYSIS' && /\b(mengapa|kenapa|penyebab|solusi|error|gagal|masalah)\b/.test(textLower)) score += 1.9;
-      if (intent === 'DEFINITION_QA' && /\b(apa itu|pengertian|definisi|jelaskan|siapa)\b/.test(textLower)) score += 1.8;
-      if (intent === 'GREETING' && tokens.contentLemmas.length <= 2 && /\b(halo|hai|hi|pagi|siang|sore|malam|tes|ping)\b/.test(textLower)) score += 2.8;
+      if (intent === 'CODING_ASSIST' && /[`{};()=>]|function|const|let|var|html|css|js|sql|api/.test(textLower)) score += 2.6;
+      if (intent === 'COMPARISON' && /\b(vs|versus|banding|beda|perbedaan|pilih mana)\b/.test(textLower)) score += 2.4;
+      if (intent === 'HOW_TO_PROCEDURE' && /\b(bagaimana|cara|langkah|tutorial|panduan|buat)\b/.test(textLower)) score += 2.1;
+      if (intent === 'REASONING_ANALYSIS' && /\b(mengapa|kenapa|penyebab|solusi|error|gagal|masalah|analisis)\b/.test(textLower)) score += 2.1;
+      if (intent === 'DEFINITION_QA' && /\b(apa itu|pengertian|definisi|jelaskan|siapa)\b/.test(textLower)) score += 1.9;
+      if (intent === 'GREETING' && tokens.contentLemmas.length <= 2 && /\b(halo|hai|hi|pagi|siang|sore|malam|tes|ping)\b/.test(textLower)) score += 2.9;
 
       logits[intent] = score;
     }
 
-    // Softmax normalization
     const maxLogit = Math.max(...Object.values(logits));
     let sumExp = 0;
     const probs = {};
@@ -256,7 +252,7 @@ const ModuleLocalEngine = (() => {
   }
 
   /* =========================================================================
-   * 4. SAFE SYMBOLIC MATH EVALUATOR (SHUNTING-YARD / RECURSIVE DESCENT)
+   * 4. SAFE SYMBOLIC MATH EVALUATOR
    * ========================================================================= */
   function evaluateMathExpression(text) {
     const cleaned = text
@@ -289,6 +285,60 @@ const ModuleLocalEngine = (() => {
   /* =========================================================================
    * 5. ASSOCIATIVE KNOWLEDGE GRAPH & SPREADING ACTIVATION
    * ========================================================================= */
+  const BUILTIN_DOMAIN_KNOWLEDGE = [
+    {
+      topic: 'Top Makanan Terenak Dunia & Nusantara',
+      tags: ['makanan', 'kuliner', 'terenak', 'terbaik', 'top', 'masakan', 'hidangan', 'lezat'],
+      content: 'Daftar kuliner paling diakui kelezatannya secara global dan Nusantara.',
+      items: [
+        '**Rendang (Indonesia)** — Daging sapi yang dimasak perlahan dengan santan dan rempah-rempah kaya hingga meresap dan karamelisasi.',
+        '**Nasi Goreng (Indonesia)** — Nasi tumis berbumbu bawang, kecap manis, dan terasi dengan aroma *smoky* khas wajan panas.',
+        '**Sate Ayam / Kambing (Indonesia)** — Potongan daging tusuk panggang arang dengan bumbu kacang gurih atau kecap pedas.',
+        '**Ramen (Jepang)** — Mi gandum kenyal dalam kaldu kaya umami (*tonkotsu*, *shoyu*, atau *miso*) dengan *chashu* dan telur setengah matang.',
+        '**Sushi (Jepang)** — Nasi cuka pulen berpadu ikan segar berkualitas tinggi (*salmon*, *tuna*, *otoro*) yang seimbang rasanya.',
+        '**Pizza Neapolitan (Italia)** — Adonan tipis bertepi empuk dipanggang cepat dengan saus tomat San Marzano, mozzarella segar, dan daun basil.',
+        '**Tacos (Meksiko)** — Tortila jagung hangat berisi daging berbumbu, bawang cincang, ketumbar segar, perasan jeruk nipis, dan salsa.',
+        '**Pad Thai (Thailand)** — Kwetiau tumis dengan perpaduan rasa asam asam jawa, manis gula aren, gurih kecap ikan, dan taburan kacang.',
+        '**Dim Sum (Tiongkok)** — Aneka hidangan kukus dan goreng berukuran gigitan seperti *siomay*, *hakau*, dan *xiaolongbao* berisi kaldu.',
+        '**Croissant (Prancis)** — Pastri berlapis mentega dengan tekstur luar renyah bersisik dan bagian dalam lembut beraroma harum.',
+        '**Beef Steak / Wagyu (Internasional)** — Potongan daging sapi ber-*marbling* tinggi yang dipanggang sempurna hingga *juicy* dan lembut di mulut.',
+        '**Gelato (Italia)** — Es krim artisan padat lembut dengan intensitas rasa cokelat, pistachio, atau buah segar yang lebih pekat.'
+      ]
+    },
+    {
+      topic: 'Top Minuman Populer & Menyegarkan',
+      tags: ['minuman', 'kopi', 'teh', 'jus', 'segar', 'enak', 'top'],
+      content: 'Pilihan minuman favorit dari racikan klasik hingga modern.',
+      items: [
+        '**Es Kopi Susu Gula Aren** — Perpaduan espresso pekat, susu creamy, dan manis karamel gula aren.',
+        '**Matcha Latte** — Bubuk teh hijau Jepang grade seremonial yang dikocok dengan susu hangat atau dingin.',
+        '**Thai Tea** — Teh hitam pekat beraroma rempah dengan susu kental manis dan es batu.',
+        '**Es Cendol / Dawet** — Minuman tradisional santan gurih, gula merah cair, dan bulir pandan kenyal.',
+        '**Cold Brew Coffee** — Kopi seduh dingin 12–18 jam dengan tingkat keasaman rendah dan rasa cokelat halus.',
+        '**Jus Alpukat Cokelat** — Jus alpukat kental lembut dengan lapisan susu cokelat.',
+        '**Teh Tarik** — Teh susu berbusa lembut khas Asia Tenggara dengan rasa manis seimbang.',
+        '**Lemonade / Es Jeruk Nipis Madu** — Perasan jeruk segar dengan madu alami yang menyegarkan.',
+        '**Hot Chocolate** — Cokelat leleh pekat dengan susu hangat.',
+        '**Air Kelapa Muda** — Elektrolit alami yang ringan, manis tipis, dan menghidrasi tubuh.'
+      ]
+    },
+    {
+      topic: 'Arsitektur Aplikasi Web Modern',
+      tags: ['web', 'arsitektur', 'frontend', 'backend', 'html', 'css', 'javascript', 'aplikasi'],
+      content: 'Aplikasi web modern memisahkan lapisan antarmuka (HTML/CSS), logika reaktif (JavaScript), dan penyimpanan persisten seperti IndexedDB atau Firebase Realtime Database.'
+    },
+    {
+      topic: 'Prinsip Pemrograman Modular & Clean Code',
+      tags: ['modul', 'clean code', 'struktur', 'kode', 'programming', 'software', 'refactoring'],
+      content: 'Memecah sistem menjadi modul independen dengan tanggung jawab tunggal memudahkan debugging, pengujian terisolasi, dan skalabilitas fitur jangka panjang.'
+    },
+    {
+      topic: 'Kecerdasan Buatan & Pemrosesan Bahasa Alami (NLP)',
+      tags: ['ai', 'kecerdasan buatan', 'nlp', 'machine learning', 'vektor', 'llm', 'algoritma'],
+      content: 'Sistem NLP modern mengubah teks menjadi representasi vektor berdimensi tinggi untuk mengukur kemiripan semantik, mengklasifikasikan niat, dan menyusun respons kontekstual.'
+    }
+  ];
+
   class SemanticKnowledgeGraph {
     constructor() {
       this.nodes = [];
@@ -296,11 +346,21 @@ const ModuleLocalEngine = (() => {
       this.indexedSignature = '';
     }
 
-    addNode(id, topic, content, source, tags = []) {
+    addNode(id, topic, content, source, tags = [], items = null, priorityBoost = 1.0) {
       const fullText = `${topic} ${tags.join(' ')} ${content}`;
       const vec = embedText(fullText);
       const { contentLemmas } = tokenize(fullText);
-      this.nodes.push({ id, topic, content, source, tags, vec, lemmas: new Set(contentLemmas) });
+      this.nodes.push({
+        id,
+        topic,
+        content,
+        source,
+        tags,
+        items,
+        priorityBoost,
+        vec,
+        lemmas: new Set(contentLemmas)
+      });
     }
 
     buildEdges() {
@@ -321,56 +381,65 @@ const ModuleLocalEngine = (() => {
       }
     }
 
-    syncExternalLibraries(ctx = {}) {
+    syncExternalLibraries(ctx = {}, currentPrompt = '') {
+      const historyWithoutCurrent = Array.isArray(ctx.history)
+        ? ctx.history.filter((t) => t && t.content && t.content.trim().toLowerCase() !== currentPrompt.trim().toLowerCase())
+        : [];
+
       const sig = [
         typeof LibKamus !== 'undefined' ? Object.keys(LibKamus).length : 0,
         typeof LibAnimals !== 'undefined' ? Object.keys(LibAnimals).length : 0,
         typeof LibCoding !== 'undefined' ? Object.keys(LibCoding).length : 0,
         typeof MLMemory !== 'undefined' && MLMemory.dump ? JSON.stringify(MLMemory.dump()).length : 0,
-        (ctx.history || []).length
+        historyWithoutCurrent.length
       ].join(':');
 
       if (sig === this.indexedSignature && this.nodes.length > 0) return;
       this.indexedSignature = sig;
       this.nodes = [];
 
-      // A. Indeks LibKamus
+      // A. Built-in Domain Knowledge
+      BUILTIN_DOMAIN_KNOWLEDGE.forEach((entry, i) => {
+        this.addNode(`domain_${i}`, entry.topic, entry.content, 'KnowledgeBase', entry.tags, entry.items || null, 1.15);
+      });
+
+      // B. LibKamus
       if (typeof LibKamus !== 'undefined') {
         const entries = Array.isArray(LibKamus) ? LibKamus : Object.entries(LibKamus);
         entries.forEach((item, i) => {
           if (Array.isArray(item)) {
-            this.addNode(`kamus_${i}`, item[0], String(item[1]), 'LibKamus', ['definisi', 'bahasa']);
+            this.addNode(`kamus_${i}`, item[0], String(item[1]), 'LibKamus', ['definisi', 'bahasa'], null, 1.1);
           } else if (item && typeof item === 'object') {
-            this.addNode(`kamus_${i}`, item.term || item.word || `Istilah ${i}`, item.meaning || item.desc || JSON.stringify(item), 'LibKamus');
+            this.addNode(`kamus_${i}`, item.term || item.word || `Istilah ${i}`, item.meaning || item.desc || JSON.stringify(item), 'LibKamus', [], null, 1.1);
           }
         });
       }
 
-      // B. Indeks LibAnimals
+      // C. LibAnimals
       if (typeof LibAnimals !== 'undefined') {
         const entries = Array.isArray(LibAnimals) ? LibAnimals : Object.entries(LibAnimals);
         entries.forEach((item, i) => {
           if (Array.isArray(item)) {
-            this.addNode(`animal_${i}`, item[0], String(item[1]), 'LibAnimals', ['hewan', 'fauna', 'biologi']);
+            this.addNode(`animal_${i}`, item[0], String(item[1]), 'LibAnimals', ['hewan', 'fauna', 'biologi'], null, 1.1);
           } else if (item && typeof item === 'object') {
-            this.addNode(`animal_${i}`, item.name || `Fauna ${i}`, item.description || item.fact || JSON.stringify(item), 'LibAnimals', ['hewan']);
+            this.addNode(`animal_${i}`, item.name || `Fauna ${i}`, item.description || item.fact || JSON.stringify(item), 'LibAnimals', ['hewan'], null, 1.1);
           }
         });
       }
 
-      // C. Indeks LibCoding
+      // D. LibCoding
       if (typeof LibCoding !== 'undefined') {
         const entries = Array.isArray(LibCoding) ? LibCoding : Object.entries(LibCoding);
         entries.forEach((item, i) => {
           if (Array.isArray(item)) {
-            this.addNode(`code_${i}`, item[0], String(item[1]), 'LibCoding', ['programming', 'kode', 'syntax']);
+            this.addNode(`code_${i}`, item[0], String(item[1]), 'LibCoding', ['programming', 'kode', 'syntax'], null, 1.1);
           } else if (item && typeof item === 'object') {
-            this.addNode(`code_${i}`, item.topic || item.title || `Konsep Kode ${i}`, item.explanation || item.code || JSON.stringify(item), 'LibCoding', ['coding']);
+            this.addNode(`code_${i}`, item.topic || item.title || `Konsep Kode ${i}`, item.explanation || item.code || JSON.stringify(item), 'LibCoding', ['coding'], null, 1.1);
           }
         });
       }
 
-      // D. Indeks Shared Memory (MLMemory)
+      // E. Shared Memory (MLMemory)
       if (typeof MLMemory !== 'undefined') {
         const memItems = typeof MLMemory.getAll === 'function'
           ? MLMemory.getAll()
@@ -378,30 +447,18 @@ const ModuleLocalEngine = (() => {
         if (Array.isArray(memItems)) {
           memItems.forEach((m, i) => {
             const label = Array.isArray(m) ? m[0] : (m.key || `Memori ${i}`);
+            if (String(label).startsWith('last_query_')) return;
             const val = Array.isArray(m) ? JSON.stringify(m[1]) : (m.value || JSON.stringify(m));
-            this.addNode(`mem_${i}`, label, val, 'SharedMemory', ['memori', 'catatan']);
+            this.addNode(`mem_${i}`, label, val, 'SharedMemory', ['memori', 'catatan'], null, 0.9);
           });
         }
       }
 
-      // E. Indeks Konteks Percakapan (Episodic Working Memory)
-      if (Array.isArray(ctx.history)) {
-        ctx.history.slice(-6).forEach((turn, i) => {
-          if (turn && turn.content && turn.content.length > 8) {
-            this.addNode(`hist_${i}`, `Konteks Sesi #${i + 1}`, turn.content.slice(0, 320), 'WorkingMemory', [turn.role || 'context']);
-          }
-        });
-      }
-
-      // F. Core Built-in Concepts agar tidak pernah kosong
-      const coreConcepts = [
-        ['Arsitektur Web Modern', 'Aplikasi web modern memisahkan lapisan antarmuka (HTML/CSS), logika reaktif (JavaScript), dan penyimpanan persisten seperti IndexedDB atau Firebase Realtime Database.', ['web', 'arsitektur', 'frontend']],
-        ['Pemrograman Modular', 'Memecah sistem menjadi modul independen dengan tanggung jawab tunggal memudahkan debugging, pengujian terisolasi, dan skalabilitas fitur jangka panjang.', ['modul', 'clean code', 'struktur']],
-        ['Optimasi Performa Lokal', 'Pemrosesan di sisi klien memanfaatkan TypedArray, caching memori, dan operasi asinkron agar antarmuka tetap responsif tanpa latensi jaringan.', ['performa', 'lokal', 'kecepatan']],
-        ['Manajemen State & Memori', 'State aplikasi menyimpan kondisi aktif secara real-time, sementara penyimpanan lokal menjaga data tetap utuh meskipun halaman dimuat ulang.', ['state', 'memori', 'storage']]
-      ];
-      coreConcepts.forEach(([topic, desc, tags], i) => {
-        this.addNode(`core_${i}`, topic, desc, 'CoreSemantics', tags);
+      // F. Konteks Percakapan Sebelumnya (tanpa prompt aktif saat ini agar tidak self-echo)
+      historyWithoutCurrent.slice(-5).forEach((turn, i) => {
+        if (turn && turn.content && turn.content.length > 8) {
+          this.addNode(`hist_${i}`, `Percakapan Sebelumnya`, turn.content.slice(0, 320), 'WorkingMemory', [turn.role || 'context'], null, 0.55);
+        }
       });
 
       this.buildEdges();
@@ -410,30 +467,28 @@ const ModuleLocalEngine = (() => {
     querySpreadingActivation(queryVec, queryLemmas, topK = 4) {
       const activation = new Float32Array(this.nodes.length);
 
-      // Hop 1: Aktivasi langsung berdasarkan Cosine Similarity + overlap lemma
       for (let i = 0; i < this.nodes.length; i++) {
         const node = this.nodes[i];
-        let sim = cosineSimilarity(queryVec, node.vec);
+        const sim = cosineSimilarity(queryVec, node.vec);
         let overlap = 0;
         for (const l of queryLemmas) {
-          if (node.lemmas.has(l)) overlap += 0.14;
+          if (node.lemmas.has(l)) overlap += 0.16;
         }
-        activation[i] = Math.max(0, sim + Math.min(overlap, 0.45));
+        activation[i] = Math.max(0, (sim + Math.min(overlap, 0.48)) * node.priorityBoost);
       }
 
-      // Hop 2: Penyebaran aktivasi ke tetangga semantik di graf
       const spread = new Float32Array(activation);
       for (let i = 0; i < this.nodes.length; i++) {
         if (activation[i] < 0.22) continue;
         const neighbors = this.edges.get(i) || [];
         for (const edge of neighbors) {
-          spread[edge.targetIdx] += activation[i] * edge.weight * 0.42;
+          spread[edge.targetIdx] += activation[i] * edge.weight * 0.35;
         }
       }
 
       const scored = [];
       for (let i = 0; i < this.nodes.length; i++) {
-        if (spread[i] > 0.18) {
+        if (spread[i] > 0.20) {
           scored.push({ node: this.nodes[i], score: spread[i] });
         }
       }
@@ -445,7 +500,7 @@ const ModuleLocalEngine = (() => {
   const knowledgeGraph = new SemanticKnowledgeGraph();
 
   /* =========================================================================
-   * 6. COMPOSITIONAL DISCOURSE REALIZER (ANTI-REPETITION NLG)
+   * 6. DIRECT COMPOSITIONAL DISCOURSE REALIZER (SILENT REASONING)
    * ========================================================================= */
   const recentOpeners = [];
 
@@ -458,97 +513,110 @@ const ModuleLocalEngine = (() => {
     return chosen;
   }
 
+  function extractRequestedCount(promptText, defaultCount = 10) {
+    const m = promptText.match(/\b(?:top|sebutkan|berikan|daftar)?\s*(\d{1,2})\b/i);
+    if (m && m[1]) {
+      const num = parseInt(m[1], 10);
+      if (num >= 1 && num <= 25) return num;
+    }
+    return defaultCount;
+  }
+
   function extractFocusPhrase(promptText, tokens) {
     const cleaned = promptText
-      .replace(/^(tolong|bantu|coba|jelaskan|buatkan|apa itu|bagaimana cara|mengapa|kenapa)\s+/i, '')
+      .replace(/^(tolong|bantu|coba|jelaskan|buatkan|sebutkan|berikan|apa itu|bagaimana cara|mengapa|kenapa)\s+/i, '')
       .replace(/[?!.]+$/, '')
       .trim();
-    if (cleaned.length > 3 && cleaned.length <= 75) return cleaned;
+    if (cleaned.length > 2 && cleaned.length <= 75) return cleaned;
     return tokens.contentLemmas.slice(0, 4).join(' ') || 'topik tersebut';
   }
 
-  function synthesizeDiscourse({ promptText, tokens, intentInfo, activatedNodes, mathResult, webSnippet, readerOutput, reasonerOutput, ctx }) {
+  function synthesizeDirectAnswer({ promptText, tokens, intentInfo, activatedNodes, mathResult, webResult, silentInsights }) {
     const seed = hashSeed(promptText + Date.now());
     const focus = extractFocusPhrase(promptText, tokens);
+    const wantsExplicitAnalysis = /\b(tampilkan analisis|proses berpikir|jelaskan analisisnya|reasoning|detail analisis)\b/i.test(promptText);
     const sections = [];
 
-    // 1. Jika ada perhitungan matematis presisi
+    // 1. Evaluasi Matematika Presisi
     if (mathResult) {
-      sections.push(`Hasil evaluasi ekspresi **\`${mathResult.expression}\`** adalah **${mathResult.value}**.`);
+      sections.push(`Hasil dari **\`${mathResult.expression}\`** adalah **${mathResult.value}**.`);
     }
 
-    // 2. Pembuka kontekstual sesuai distribusi niat (Softmax)
+    // 2. Sapaan Singkat & Natural
     if (intentInfo.primary === 'GREETING' && intentInfo.confidence > 0.45 && !mathResult) {
-      const greetingLine = pickNonRepeating([
-        'Halo! **ModuleLocal 1.0** siap membantu. Ada topik, logika program, atau konsep yang mau kita bedah sekarang?',
-        'Siap, mesin semantik **ModuleLocal 1.0** aktif. Mau mulai dari analisis konsep, riset cepat, atau struktur kode?',
-        'Hadir! Sampaikan saja pertanyaan atau ide proyekmu, kita susun jawabannya secara terstruktur.'
+      return pickNonRepeating([
+        'Halo! Ada yang bisa aku bantu hari ini?',
+        'Hai! Mau bahas apa sekarang? Langsung tanya saja.',
+        'Siap, **ModuleLocal 1.0** aktif. Mau cari info, bikin daftar, atau bedah kode?'
       ], seed);
-      sections.push(greetingLine);
-    } else if (activatedNodes.length > 0) {
-      const top = activatedNodes[0].node;
-      const lead = pickNonRepeating([
-        `Berdasarkan analisis semantik mengenai **${focus}**, titik paling relevan terhubung dengan **${top.topic}**:`,
-        `Untuk membedah **${focus}**, inti mekanismenya berkaitan langsung dengan **${top.topic}**:`,
-        `Meninjau konteks **${focus}**, landasan utamanya mengarah pada konsep **${top.topic}**:`
-      ], seed);
-      sections.push(`${lead}\n${top.content}`);
-    } else {
-      const fallbackLead = pickNonRepeating([
-        `Membedah topik **${focus}** membutuhkan pemetaan dari konsep dasar hingga penerapannya secara praktis:`,
-        `Untuk memahami **${focus}** secara utuh, kita bisa menguraikannya ke dalam struktur komponen utama:`
-      ], seed);
-      sections.push(fallbackLead);
     }
 
-    // 3. Sintesis tambahan dari MLReader / MLReasoner / WebResearcher jika aktif
-    if (reasonerOutput) {
-      sections.push(`**Analisis Penalaran:**\n${reasonerOutput}`);
-    } else if (readerOutput) {
-      sections.push(`**Intisari Pembacaan:**\n${readerOutput}`);
+    // 3. Mode Daftar / Peringkat (misal: "top 12 makanan terenak")
+    if (intentInfo.primary === 'LIST_RANKING') {
+      const requestedCount = extractRequestedCount(promptText, 10);
+      const listNode = activatedNodes.find((a) => Array.isArray(a.node.items) && a.node.items.length > 0);
+
+      if (listNode) {
+        const items = listNode.node.items.slice(0, requestedCount);
+        const numbered = items.map((item, idx) => `${idx + 1}. ${item}`).join('\n');
+        sections.push(`Berikut **${items.length} ${focus}** pilihan terbaik:\n\n${numbered}`);
+        return sections.join('\n\n');
+      }
+
+      if (webResult && Array.isArray(webResult.passages) && webResult.passages.length > 0) {
+        const webItems = webResult.passages
+          .map((p, idx) => `${idx + 1}. **${p.title}** — ${p.text}`)
+          .join('\n');
+        sections.push(`Berikut poin utama terkait **${focus}**:\n\n${webItems}`);
+        return sections.join('\n\n');
+      }
     }
 
-    if (webSnippet) {
-      sections.push(`**Referensi Riset:**\n${webSnippet}`);
+    // 4. Jawaban Langsung dari Pengetahuan Teraktivasi atau Hasil Riset Web
+    const primaryKnowledge = activatedNodes.find((a) => a.node.source !== 'WorkingMemory');
+    if (primaryKnowledge) {
+      const top = primaryKnowledge.node;
+      if (Array.isArray(top.items) && top.items.length > 0) {
+        const count = extractRequestedCount(promptText, top.items.length);
+        const numbered = top.items.slice(0, count).map((it, i) => `${i + 1}. ${it}`).join('\n');
+        sections.push(`**${top.topic}:**\n\n${numbered}`);
+      } else {
+        sections.push(`**${top.topic}:** ${top.content}`);
+      }
+
+      // Tambahkan poin pendukung relevan jika ada (tanpa bocor metadata internal)
+      const secondary = activatedNodes
+        .filter((a) => a !== primaryKnowledge && a.node.source !== 'WorkingMemory' && a.score > 0.28)
+        .slice(0, 2);
+
+      if (secondary.length > 0) {
+        const extraBullets = secondary.map((s) => `- **${s.node.topic}:** ${s.node.content}`).join('\n');
+        sections.push(extraBullets);
+      }
+    } else if (webResult && Array.isArray(webResult.passages) && webResult.passages.length > 0) {
+      const lead = webResult.passages[0];
+      sections.push(`**${lead.title}:** ${lead.text}`);
+      if (webResult.passages.length > 1) {
+        const more = webResult.passages.slice(1).map((p) => `- **${p.title}:** ${p.text}`).join('\n');
+        sections.push(more);
+      }
+    } else if (!mathResult) {
+      // Gunakan konteks bacaan / rujukan jika user menempelkan teks atau merujuk chat sebelumnya
+      if (silentInsights.readerSummary) {
+        sections.push(silentInsights.readerSummary);
+      } else {
+        sections.push(
+          `Untuk **${focus}**, belum ada data spesifik di memori lokal saat ini. Coba sebutkan detail atau konteks tambahan agar jawabannya lebih akurat.`
+        );
+      }
     }
 
-    // 4. Rangkaian asosiasi dari Spreading Activation (Node ke-2 & ke-3)
-    const related = activatedNodes.slice(1, 3).filter((item) => item.score > 0.24);
-    if (related.length > 0) {
-      const bullets = related.map((r) => `- **${r.node.topic}** *(${r.node.source})*: ${r.node.content}`);
-      sections.push(`**Keterkaitan Konsep & Konteks:**\n${bullets.join('\n')}`);
+    // 5. Hanya tampilkan jejak penalaran jika user SECARA EKSPLISIT memintanya
+    if (wantsExplicitAnalysis && silentInsights.reasonerTrace) {
+      sections.push(`**Rincian Analisis:**\n${silentInsights.reasonerTrace}`);
     }
 
-    // 5. Penyesuaian struktur berdasarkan Intent Utama
-    if (intentInfo.primary === 'HOW_TO_PROCEDURE' && !mathResult) {
-      sections.push(
-        `**Alur Eksekusi yang Disarankan:**\n` +
-        `1. **Definisikan Input & Batasan:** Pastikan struktur data atau parameter awal untuk *${focus}* sudah jelas.\n` +
-        `2. **Bangun Modul Inti:** Pisahkan logika pemrosesan utama dari tampilan antarmuka agar mudah diuji.\n` +
-        `3. **Validasi Edge-Case:** Uji skenario input kosong atau tidak terduga sebelum integrasi penuh.`
-      );
-    } else if (intentInfo.primary === 'COMPARISON') {
-      sections.push(
-        `**Kerangka Evaluasi Perbandingan:**\n` +
-        `- **Kompleksitas & Kecepatan:** Pilih pendekatan yang paling ringan untuk kebutuhan real-time.\n` +
-        `- **Skalabilitas:** Gunakan arsitektur modular jika fitur akan terus berkembang.`
-      );
-    }
-
-    // 6. Penyesuaian nada lewat DuckPersonality jika tersedia
-    let finalResponse = sections.join('\n\n');
-    if (typeof DuckPersonality !== 'undefined' && typeof DuckPersonality.apply === 'function') {
-      finalResponse = DuckPersonality.apply(finalResponse, { intent: intentInfo.primary, model: MODEL_NAME });
-    }
-
-    // 7. Simpan jejak ke Shared Memory jika tersedia
-    if (typeof MLMemory !== 'undefined' && typeof MLMemory.remember === 'function') {
-      try {
-        MLMemory.remember(`last_query_${Date.now()}`, { focus, intent: intentInfo.primary });
-      } catch (_) {}
-    }
-
-    return finalResponse;
+    return sections.join('\n\n');
   }
 
   /* =========================================================================
@@ -557,11 +625,11 @@ const ModuleLocalEngine = (() => {
   async function generate(promptText, ctx = {}) {
     const cleanPrompt = String(promptText || '').trim();
     if (!cleanPrompt) {
-      return { model: MODEL_NAME, answer: 'Masukkan pertanyaan atau topik yang ingin dianalisis.' };
+      return { model: MODEL_NAME, answer: 'Silakan tulis pertanyaan atau topik yang ingin kamu bahas.' };
     }
 
-    // 1. Sinkronkan graf pengetahuan & memori
-    knowledgeGraph.syncExternalLibraries(ctx);
+    // 1. Sinkronkan graf pengetahuan (tanpa self-echo prompt aktif)
+    knowledgeGraph.syncExternalLibraries(ctx, cleanPrompt);
 
     // 2. Tokenisasi & Proyeksi Vektor Semantik
     const tokens = tokenize(cleanPrompt);
@@ -576,45 +644,60 @@ const ModuleLocalEngine = (() => {
     // 5. Penyebaran Aktivasi pada Graf Semantik
     const activatedNodes = knowledgeGraph.querySpreadingActivation(queryVec, tokens.contentLemmas, 4);
 
-    // 6. Integrasi Sub-Modul Eksternal (MLReader, MLReasoner, WebResearcher)
-    let readerOutput = '';
-    let reasonerOutput = '';
-    let webSnippet = '';
+    // 6. Jalankan MLReader & MLReasoner secara DIAM-DIAM sebagai pemandu internal
+    const silentInsights = {
+      readerSummary: '',
+      reasonerTrace: ''
+    };
 
     if (typeof MLReader !== 'undefined' && typeof MLReader.extract === 'function') {
       try {
         const readRes = MLReader.extract(cleanPrompt, ctx);
-        if (readRes && typeof readRes === 'string') readerOutput = readRes;
+        if (readRes && typeof readRes === 'string') {
+          silentInsights.readerSummary = readRes;
+        }
       } catch (_) {}
     }
 
     if (typeof MLReasoner !== 'undefined' && typeof MLReasoner.reason === 'function') {
       try {
-        const reasonRes = MLReasoner.reason(cleanPrompt, { intent: intentInfo, activatedNodes, ctx });
-        if (reasonRes && typeof reasonRes === 'string') reasonerOutput = reasonRes;
+        const reasonRes = MLReasoner.reason(cleanPrompt, { intentInfo, activatedNodes, ctx });
+        if (reasonRes && typeof reasonRes === 'string') {
+          silentInsights.reasonerTrace = reasonRes;
+        }
       } catch (_) {}
     }
 
-    if (typeof WebResearcher !== 'undefined' && typeof WebResearcher.search === 'function' &&
-        (intentInfo.primary === 'DEFINITION_QA' || intentInfo.primary === 'REASONING_ANALYSIS')) {
+    // 7. Riset Web Otomatis jika pengetahuan lokal belum cukup kuat
+    let webResult = null;
+    const topLocalScore = activatedNodes.length > 0 ? activatedNodes[0].score : 0;
+    const needsWebLookup = topLocalScore < 0.48 && intentInfo.primary !== 'GREETING' && !mathResult;
+
+    if (needsWebLookup && typeof WebResearcher !== 'undefined') {
       try {
-        const webRes = await WebResearcher.search(cleanPrompt);
-        if (webRes && typeof webRes === 'string') webSnippet = webRes;
+        if (typeof WebResearcher.searchStructured === 'function') {
+          webResult = await WebResearcher.searchStructured(cleanPrompt);
+        } else if (typeof WebResearcher.search === 'function') {
+          const textRes = await WebResearcher.search(cleanPrompt);
+          if (textRes) webResult = { passages: [{ title: 'Hasil Riset', text: textRes }] };
+        }
       } catch (_) {}
     }
 
-    // 7. Sintesis Wacana Generatif
-    const answer = synthesizeDiscourse({
+    // 8. Sintesis Jawaban Langsung ke Inti
+    let answer = synthesizeDirectAnswer({
       promptText: cleanPrompt,
       tokens,
       intentInfo,
       activatedNodes,
       mathResult,
-      webSnippet,
-      readerOutput,
-      reasonerOutput,
-      ctx
+      webResult,
+      silentInsights
     });
+
+    if (typeof DuckPersonality !== 'undefined' && typeof DuckPersonality.apply === 'function') {
+      answer = DuckPersonality.apply(answer, { intent: intentInfo.primary, model: MODEL_NAME });
+    }
 
     return {
       model: MODEL_NAME,
@@ -633,14 +716,13 @@ const ModuleLocalEngine = (() => {
 
     if (!onToken) return result;
 
-    // Pecah per frasa/kata agar streaming terasa alami seperti LLM sungguhan
     const chunks = result.answer.match(/\S+\s*/g) || [result.answer];
     let assembled = '';
 
     for (let i = 0; i < chunks.length; i++) {
       assembled += chunks[i];
       onToken(assembled);
-      const delay = chunks[i].includes('\n') ? 26 : 14;
+      const delay = chunks[i].includes('\n') ? 22 : 12;
       await new Promise((r) => setTimeout(r, delay));
     }
 
