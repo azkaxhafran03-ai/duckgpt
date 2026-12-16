@@ -12,8 +12,7 @@ const MLReader = (() => {
     ga: 'tidak', gak: 'tidak', nggak: 'tidak', gk: 'tidak', tdk: 'tidak',
     sdh: 'sudah', udh: 'sudah', blm: 'belum', bs: 'bisa', krn: 'karena',
     tp: 'tapi', sm: 'sama', aja: 'saja', jg: 'juga', klo: 'kalau', kalo: 'kalau',
-    bgt: 'banget', skrg: 'sekarang', trs: 'terus', jd: 'jadi', bosen: 'bosan',
-    nya: 'nya'
+    bgt: 'banget', skrg: 'sekarang', trs: 'terus', jd: 'jadi', bosen: 'bosan'
   };
 
   function tokenize(text) {
@@ -37,6 +36,11 @@ const MLReader = (() => {
   }
 
   function extractMathExpression(text) {
+    // Jangan anggap rentang angka (misal: "angka 9-12" atau "dari 1-10") sebagai pengurangan
+    if (/\b(angka|nomor|rentang|range|dari|generator|acak|random)\b/i.test(text)) {
+      return null;
+    }
+
     const expr = String(text || '')
       .toLowerCase()
       .replace(/,/g, '.')
@@ -77,16 +81,29 @@ const MLReader = (() => {
   }
 
   function extractIntroName(rawText) {
-    const m = rawText.trim().match(
-      /^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam)?[,\s!]*(?:nama\s+(?:saya|aku|gw|gue|ku)\s+(?:adalah\s+)?|namaku\s+(?:adalah\s+)?|panggil\s+(?:saya|aku)\s+|(?:saya|aku|gw|gue)\s+)([a-zA-Z0-9_]{2,24})(?:[.!?\s]*)$/i
+    const clean = rawText.trim().replace(/[.!?]+$/, '');
+
+    // Pola 1: "ganti/ubah nama saya jadi ..." atau "panggil saya ..."
+    const renameMatch = clean.match(
+      /(?:ganti|ubah)\s+nama(?:\s+(?:saya|aku|gw|gue|ku))?\s+(?:jadi|menjadi|ke)\s+([a-zA-Z0-9_\s]{2,32})$/i
     );
-    if (!m) return null;
-    const candidate = m[1].trim();
+    if (renameMatch && renameMatch[1]) {
+      return renameMatch[1].trim();
+    }
+
+    // Pola 2: "halo nama saya ..." / "namaku ..." / "panggil aku ..." / "aku ..."
+    const introMatch = clean.match(
+      /^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam)?[,\s!]*(?:nama\s+(?:saya|aku|gw|gue|ku)\s+(?:adalah\s+)?|namaku\s+(?:adalah\s+)?|panggil\s+(?:saya|aku|gw|gue)\s+|(?:saya|aku|gw|gue)\s+)([a-zA-Z0-9_\s]{2,28})$/i
+    );
+    if (!introMatch) return null;
+
+    const candidate = introMatch[1].trim();
+    const firstWord = candidate.split(/\s+/)[0].toLowerCase();
     const stop = new Set([
-      'mau', 'ingin', 'lagi', 'sedang', 'tanya', 'butuh', 'suka', 'bosan',
+      'mau', 'ingin', 'lagi', 'sedang', 'tanya', 'butuh', 'suka', 'bosan', 'ganti', 'ubah',
       'gabut', 'tidur', 'makan', 'main', 'siapa', 'apa', 'bingung', 'capek', 'senang', 'sedih', 'sakit'
     ]);
-    return stop.has(candidate.toLowerCase()) ? null : candidate.charAt(0).toUpperCase() + candidate.slice(1);
+    return stop.has(firstWord) ? null : candidate;
   }
 
   function isAppModificationHint(rawText) {
@@ -98,8 +115,8 @@ const MLReader = (() => {
     const tokens = tokenize(raw);
     const normalized = tokens.join(' ');
 
-    const mathExpression = extractMathExpression(raw);
     const buildGoal = extractBuildGoal(raw);
+    const mathExpression = extractMathExpression(raw);
     const introName = extractIntroName(raw);
     const switchPersona = typeof DuckPersonality !== 'undefined' ? DuckPersonality.detectSwitchCommand(raw) : null;
 
@@ -127,10 +144,10 @@ const MLReader = (() => {
       domain = 'memory_store';
     } else if (/\b(apa yang kamu ingat|cek memori|daftar memori)\b/.test(normalized)) {
       domain = 'memory_recall';
-    } else if (mathExpression) {
-      domain = 'math';
     } else if (buildGoal) {
       domain = 'build_app';
+    } else if (mathExpression) {
+      domain = 'math';
     } else if (isGreeting) {
       domain = 'greeting';
     } else if (isEmpathyNeed) {
