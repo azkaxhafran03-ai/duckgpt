@@ -1,196 +1,331 @@
 /**
- * ModuleLocal 1.0 — File 1/3: Semantic Frame & Multi-Signal Context Reader
- * Menggantikan klasifikasi if-else tunggal dengan ekstraksi makna, topik aktif, & sentimen.
+ * DuckGPT — MLReader 1.0 (Neural-Inspired Contextual Reader & TextRank Summarizer)
+ * Arsitektur: Structural/Code Parser -> RAKE Key-Phrase Scorer -> TextRank Graph Summarizer
+ *             -> Contextual Coreference Resolver
  */
-
 const MLReader = (() => {
   'use strict';
 
-  const SLANG_MAP = {
-    yg: 'yang', dg: 'dengan', dgn: 'dengan', dr: 'dari', utk: 'untuk',
-    gw: 'saya', gue: 'saya', aku: 'saya', ku: 'saya', lu: 'kamu', lo: 'kamu',
-    gmn: 'bagaimana', gimana: 'bagaimana', knp: 'kenapa', brp: 'berapa',
-    ga: 'tidak', gak: 'tidak', nggak: 'tidak', gk: 'tidak', tdk: 'tidak',
-    sdh: 'sudah', udh: 'sudah', blm: 'belum', bs: 'bisa', krn: 'karena',
-    tp: 'tapi', sm: 'sama', aja: 'saja', jg: 'juga', klo: 'kalau', kalo: 'kalau',
-    bgt: 'banget', skrg: 'sekarang', trs: 'terus', jd: 'jadi', bosen: 'bosan',
-    emg: 'memang', kek: 'seperti', kayak: 'seperti', org: 'orang'
-  };
+  const VERSION = '1.0-textrank';
 
-  const STOPWORDS = new Set([
-    'yang', 'dan', 'di', 'ke', 'dari', 'ini', 'itu', 'untuk', 'dengan', 'pada',
-    'adalah', 'saya', 'kamu', 'dia', 'kita', 'mereka', 'ada', 'bisa', 'akan',
-    'juga', 'sudah', 'lagi', 'aja', 'saja', 'nih', 'sih', 'dong', 'deh', 'ya',
-    'kok', 'kan', 'kalau', 'tapi', 'atau', 'karena', 'jadi', 'buat', 'mau', 'coba'
+  const READER_STOPWORDS = new Set([
+    'yang', 'dan', 'di', 'ke', 'dari', 'ini', 'itu', 'untuk', 'pada', 'dengan',
+    'adalah', 'atau', 'juga', 'dalam', 'akan', 'ada', 'bisa', 'saya', 'aku',
+    'kamu', 'dia', 'mereka', 'kita', 'kami', 'tidak', 'bukan', 'sudah', 'telah',
+    'sedang', 'harus', 'dapat', 'secara', 'oleh', 'sebagai', 'karena', 'jika',
+    'maka', 'namun', 'tetapi', 'agar', 'supaya', 'yaitu', 'yakni', 'serta',
+    'bahwa', 'hal', 'cara', 'saat', 'ketika', 'lebih', 'sangat', 'hanya', 'bro'
   ]);
 
-  function normalizeText(text) {
-    const clean = String(text || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9<>+\-*/%^().\s-]/g, ' ')
-      .trim();
+  /* =========================================================================
+   * 1. STRUCTURAL, CODE & DIAGNOSTIC LOG PARSER
+   * ========================================================================= */
+  function parseCodeBlocks(text) {
+    const raw = String(text || '');
+    const blocks = [];
+    const fenceRegex = /```([a-zA-Z0-9_-]*)\s*([\s\S]*?)```/g;
+    let match;
 
-    const words = clean.split(/\s+/).filter(Boolean);
-    const out = [];
-    for (const w of words) {
-      const stripped = w.replace(/^[<>]+|[<>]+$/g, '');
-      if (SLANG_MAP[stripped]) out.push(...SLANG_MAP[stripped].split(' '));
-      else if (stripped) out.push(stripped);
-    }
-    return out;
-  }
-
-  // Ekstrak kata kunci topik dari pesan saat ini maupun riwayat chat sebelumnya
-  function extractTopicKeywords(tokens) {
-    return tokens.filter((t) => t.length >= 3 && !STOPWORDS.has(t) && !/^\d+$/.test(t));
-  }
-
-  function resolveActiveTopic(currentKeywords, history = [], depth = 4) {
-    if (currentKeywords.length > 0) {
-      return currentKeywords.slice(0, 4).join(' ');
-    }
-    const recentUsers = history
-      .filter((m) => m.role === 'user')
-      .slice(-depth)
-      .reverse();
-
-    for (const msg of recentUsers) {
-      const prevTokens = normalizeText(msg.content);
-      const prevKeys = extractTopicKeywords(prevTokens);
-      if (prevKeys.length > 0) {
-        return prevKeys.slice(0, 4).join(' ');
+    while ((match = fenceRegex.exec(raw)) !== null) {
+      const lang = (match[1] || 'plaintext').toLowerCase();
+      const code = (match[2] || '').trim();
+      if (code) {
+        blocks.push({
+          language: lang,
+          code,
+          lineCount: code.split('\n').length
+        });
       }
     }
-    return '';
+
+    const strippedText = raw.replace(fenceRegex, ' ').replace(/\s+/g, ' ').trim();
+    return { blocks, strippedText };
   }
 
-  function detectSentimentAndState(normalized) {
-    if (/\b(sakit|demam|pusing|batuk|pilek|flu|mual|meriang|lemas)\b/.test(normalized)) {
-      return { mood: 'sick', valence: -0.8, label: 'kurang sehat' };
-    }
-    if (/\b(sedih|galau|kecewa|stres|capek|lelah|badmood|pusing mikir)\b/.test(normalized)) {
-      return { mood: 'down', valence: -0.6, label: 'lelah / kurang bersemangat' };
-    }
-    if (/\b(bosan|gabut|jenuh|sepi|nganggur)\b/.test(normalized)) {
-      return { mood: 'bored', valence: -0.2, label: 'butuh hiburan / ide baru' };
-    }
-    if (/\b(senang|seru|asik|mantap|keren|bagus|hebat|gokil|mantul|suka|berhasil)\b/.test(normalized)) {
-      return { mood: 'excited', valence: 0.8, label: 'antusias / positif' };
-    }
-    return { mood: 'neutral', valence: 0.1, label: 'santai' };
-  }
-
-  function extractMath(text) {
-    if (/\b(angka|nomor|rentang|range|dari|generator|acak|random)\b/i.test(text)) return null;
-    const expr = String(text || '')
-      .toLowerCase()
-      .replace(/,/g, '.')
-      .replace(/\b(dikali|kali|x|×)\b/g, '*')
-      .replace(/\b(dibagi|bagi|÷|:)\b/g, '/')
-      .replace(/\b(ditambah|tambah)\b/g, '+')
-      .replace(/\b(dikurangi|kurang)\b/g, '-')
-      .replace(/\b(pangkat)\b/g, '**')
-      .replace(/\^/g, '**');
-
-    const m = expr.match(/(\(?\s*-?\d+(?:\.\d+)?\s*\)?(?:\s*(?:\*\*|\*|\/|\+|\-|%)\s*\(?\s*-?\d+(?:\.\d+)?\s*\)?)+)/);
-    if (m) return m[1].replace(/\s+/g, '');
-    const sqrt = expr.match(/(?:akar|sqrt)\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/);
-    if (sqrt) return `Math.sqrt(${sqrt[1]})`;
-    const pct = expr.match(/(\d+(?:\.\d+)?)\s*%\s*(?:dari|of|\*)\s*(\d+(?:\.\d+)?)/);
-    if (pct) return `(${pct[1]}/100)*${pct[2]}`;
-    return null;
-  }
-
-  function extractBuildGoal(rawText) {
-    const m = rawText.match(
-      /(?:membuatkan|membuat|buatkan|bikinin|bikin|buat|rancang|ciptakan|bangun|generate|create|make|build)\s+(?:sebuah\s+|suatu\s+|saya\s+|aku\s+|dong\s+|deh\s+|ya\s+|lagi\s+)*(.+)$/i
-    );
-    if (!m || !m[1]) return null;
-    const goal = m[1]
-      .replace(/\b(yang\s+serandom\s+mungkin|serandom\s+mungkin|sederhana|simpel|dong|deh|ya|bro|aja|saja)\b/gi, '')
-      .replace(/[.!?]+$/, '')
-      .trim();
-    if (goal.length < 2 || /^(cerita|ide|topik|obrolan|suasana|daftar|list)$/i.test(goal)) return null;
-    return goal;
-  }
-
-  function extractNameChangeOrIntro(rawText) {
-    const clean = rawText.trim().replace(/[.!?]+$/, '');
-    const rename = clean.match(/(?:ganti|ubah)\s+nama(?:\s+(?:saya|aku|gw|gue|ku))?\s+(?:jadi|menjadi|ke)\s+([a-zA-Z0-9_\s]{2,32})$/i);
-    if (rename && rename[1]) return rename[1].trim();
-
-    const intro = clean.match(
-      /^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam)?[,\s!]*(?:nama\s+(?:saya|aku|gw|gue|ku)\s+(?:adalah\s+)?|namaku\s+(?:adalah\s+)?|panggil\s+(?:saya|aku|gw|gue)\s+|(?:saya|aku|gw|gue)\s+)([a-zA-Z0-9_\s]{2,28})$/i
-    );
-    if (!intro) return null;
-    const candidate = intro[1].trim();
-    const firstWord = candidate.split(/\s+/)[0].toLowerCase();
-    const stop = new Set([
-      'mau', 'ingin', 'lagi', 'sedang', 'tanya', 'butuh', 'suka', 'bosan', 'ganti', 'ubah',
-      'gabut', 'tidur', 'makan', 'main', 'siapa', 'apa', 'bingung', 'capek', 'senang', 'sedih', 'sakit'
-    ]);
-    return stop.has(firstWord) ? null : candidate;
-  }
-
-  function analyze(rawMessage, options = {}) {
-    const raw = String(rawMessage || '').trim();
-    const tokens = normalizeText(raw);
-    const normalized = tokens.join(' ');
-    const history = Array.isArray(options.history) ? options.history : [];
-    const thinkingLevel = options.thinkingLevel || 'Medium';
-
-    const historyDepth = thinkingLevel === 'Low' ? 1 : thinkingLevel === 'Medium' ? 4 : thinkingLevel === 'Hard' ? 8 : 14;
-    const topicKeywords = extractTopicKeywords(tokens);
-    const activeTopic = resolveActiveTopic(topicKeywords, history, historyDepth);
-    const sentiment = detectSentimentAndState(normalized);
-
-    const signals = {
-      switchPersona: typeof DuckPersonality !== 'undefined' ? DuckPersonality.detectSwitchCommand(raw) : null,
-      introName: extractNameChangeOrIntro(raw),
-      buildGoal: extractBuildGoal(raw),
-      mathExpression: extractMath(raw),
-      isGreeting: /^(halo|hai|hi|hello|hey|yo|p|pagi|siang|sore|malam|assalamualaikum|apa kabar|gimana kabar|bagaimana kabar|lagi apa|ngapain)([,!.\s?]*)$/i.test(normalized),
-      isIdentityAsk: /\b(siapa kamu|kamu siapa|who are you|bisa apa|fitur kamu)\b/.test(normalized),
-      isNameRecall: /\b(siapa nama saya|nama saya siapa|ingat nama saya|tahu nama saya)\b/.test(normalized),
-      isMemoryStore: /^(ingat|catat|simpan|hafalkan|remember)\b/.test(normalized),
-      isMemoryRecall: /\b(apa yang kamu ingat|cek memori|daftar memori)\b/.test(normalized),
-      isQuestion: raw.includes('?') || /^(apa|siapa|kenapa|mengapa|bagaimana|kapan|dimana|di mana|berapa|sebutkan|jelaskan|top\s+\d+|rekomendasi|bandingkan|bedanya)\b/.test(normalized),
-      isAppModHint: /\b(background|latar|warna|merah|biru|hijau|kuning|hitam|putih|ungu|pink|oranye|abu|judul|teks|tombol|ukuran|font|tambah|ubah|ganti|rentang|sampai|harga|item|barang)\b/i.test(raw) || /\d+/.test(raw),
-      animalMatches: typeof LibAnimals !== 'undefined' ? LibAnimals.findInText(normalized, tokens) : [],
-      codingRef: typeof LibCoding !== 'undefined' && LibCoding.lookupReference ? LibCoding.lookupReference(raw, tokens) : null
+  function extractDiagnostics(text) {
+    const raw = String(text || '');
+    const diagnostics = {
+      files: [],
+      symbols: [],
+      errors: []
     };
 
-    // Tentukan jalur utama (bukan untuk membatasi jawaban, tapi sebagai prioritas eksekusi)
-    let primaryIntent = 'dialogue';
-    if (signals.switchPersona) primaryIntent = 'switch_persona';
-    else if (signals.introName) primaryIntent = 'user_intro';
-    else if (signals.isNameRecall) primaryIntent = 'ask_user_name';
-    else if (signals.isMemoryStore) primaryIntent = 'memory_store';
-    else if (signals.isMemoryRecall) primaryIntent = 'memory_recall';
-    else if (signals.buildGoal) primaryIntent = 'build_app';
-    else if (signals.mathExpression) primaryIntent = 'math';
-    else if (signals.isGreeting) primaryIntent = 'greeting';
-    else if (signals.isIdentityAsk) primaryIntent = 'identity';
-    else if (signals.animalMatches.length > 0 && /\b(hewan|binatang|ciri|dinosaurus|punah|apa itu)\b/.test(normalized)) primaryIntent = 'animal';
-    else if (signals.codingRef) primaryIntent = 'coding_ref';
-    else if (tokens.includes('firebase') || normalized.includes('api key') || normalized.includes('database url')) primaryIntent = 'firebase_workspace';
-    else if (signals.isQuestion) primaryIntent = 'knowledge_or_discussion';
+    // Deteksi path file (misal: engine/module_local/ml-reader.js atau index.html)
+    const fileMatches = raw.match(/\b[\w./-]+\.(?:js|ts|jsx|tsx|html|css|json|py|php|sql|md)\b/gi);
+    if (fileMatches) {
+      diagnostics.files = [...new Set(fileMatches)].slice(0, 6);
+    }
+
+    // Deteksi simbol teknis (camelCase, PascalCase, atau CONSTANT_CASE)
+    const symbolMatches = raw.match(/\b(?:[a-z]+[A-Z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]{2,}|[A-Z]{2,}_[A-Z0-9_]+)\b/g);
+    if (symbolMatches) {
+      diagnostics.symbols = [...new Set(symbolMatches)].slice(0, 8);
+    }
+
+    // Deteksi baris error / status HTTP
+    const lines = raw.split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (/\b(error|exception|uncaught|failed|404|500|403|undefined|null|syntaxerror|typeerror|referenceerror)\b/i.test(trimmed) && trimmed.length <= 180) {
+        diagnostics.errors.push(trimmed);
+      }
+    }
+    diagnostics.errors = [...new Set(diagnostics.errors)].slice(0, 3);
+
+    return diagnostics;
+  }
+
+  /* =========================================================================
+   * 2. RAKE-INSPIRED KEY-PHRASE EXTRACTOR
+   * ========================================================================= */
+  function extractKeyPhrases(text, topK = 5) {
+    const clean = String(text || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s.,!?;:\n-]/gu, ' ');
+
+    // Pecah menjadi kandidat frasa yang dibatasi tanda baca atau stopword
+    const rawClauses = clean.split(/[.,!?;:\n]+/);
+    const candidatePhrases = [];
+
+    for (const clause of rawClauses) {
+      const words = clause.trim().split(/\s+/).filter(Boolean);
+      let currentPhrase = [];
+
+      for (const w of words) {
+        if (READER_STOPWORDS.has(w) || w.length < 2) {
+          if (currentPhrase.length > 0) {
+            candidatePhrases.push(currentPhrase);
+            currentPhrase = [];
+          }
+        } else {
+          currentPhrase.push(w);
+        }
+      }
+      if (currentPhrase.length > 0) {
+        candidatePhrases.push(currentPhrase);
+      }
+    }
+
+    // Hitung frekuensi (freq) dan derajat ko-okurensi (degree) tiap kata
+    const wordFreq = new Map();
+    const wordDegree = new Map();
+
+    for (const phrase of candidatePhrases) {
+      const deg = phrase.length;
+      for (const w of phrase) {
+        wordFreq.set(w, (wordFreq.get(w) || 0) + 1);
+        wordDegree.set(w, (wordDegree.get(w) || 0) + deg);
+      }
+    }
+
+    const scoredPhrases = new Map();
+    for (const phrase of candidatePhrases) {
+      if (phrase.length > 5) continue;
+      const joined = phrase.join(' ');
+      if (joined.length < 3) continue;
+
+      let score = 0;
+      for (const w of phrase) {
+        score += (wordDegree.get(w) || 1) / (wordFreq.get(w) || 1);
+      }
+      scoredPhrases.set(joined, Math.max(scoredPhrases.get(joined) || 0, score));
+    }
+
+    return [...scoredPhrases.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, topK)
+      .map(([phrase]) => phrase);
+  }
+
+  /* =========================================================================
+   * 3. TEXTRANK GRAPH EXTRACTIVE SUMMARIZER
+   * ========================================================================= */
+  function splitSentences(text) {
+    return String(text || '')
+      .replace(/\s+/g, ' ')
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.split(/\s+/).length >= 4);
+  }
+
+  function sentenceSimilarity(sentA, sentB) {
+    if (typeof ModuleLocalEngine !== 'undefined' && typeof ModuleLocalEngine.embedText === 'function') {
+      const vA = ModuleLocalEngine.embedText(sentA);
+      const vB = ModuleLocalEngine.embedText(sentB);
+      return Math.max(0, ModuleLocalEngine.cosineSimilarity(vA, vB));
+    }
+
+    const tokA = new Set(sentA.toLowerCase().split(/\W+/).filter((w) => w.length > 2 && !READER_STOPWORDS.has(w)));
+    const tokB = new Set(sentB.toLowerCase().split(/\W+/).filter((w) => w.length > 2 && !READER_STOPWORDS.has(w)));
+    if (!tokA.size || !tokB.size) return 0;
+
+    let overlap = 0;
+    for (const t of tokA) {
+      if (tokB.has(t)) overlap++;
+    }
+    return overlap / (Math.log(tokA.size + 1) + Math.log(tokB.size + 1) + 1);
+  }
+
+  function summarizeTextRank(text, maxSentences = 3) {
+    const sentences = splitSentences(text);
+    const n = sentences.length;
+    if (n === 0) return [];
+    if (n <= maxSentences) return sentences;
+
+    // Bangun matriks afinitas antar kalimat
+    const matrix = Array.from({ length: n }, () => new Float32Array(n));
+    const rowSums = new Float32Array(n);
+
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const sim = sentenceSimilarity(sentences[i], sentences[j]);
+        if (sim > 0.12) {
+          matrix[i][j] = sim;
+          matrix[j][i] = sim;
+          rowSums[i] += sim;
+          rowSums[j] += sim;
+        }
+      }
+    }
+
+    // Power Iteration (Damped PageRank)
+    const damping = 0.85;
+    let scores = new Float32Array(n).fill(1 / n);
+
+    for (let iter = 0; iter < 14; iter++) {
+      const nextScores = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        let rankSum = 0;
+        for (let j = 0; j < n; j++) {
+          if (i !== j && rowSums[j] > 0) {
+            rankSum += (matrix[j][i] / rowSums[j]) * scores[j];
+          }
+        }
+        // Beri sedikit prioritas posisi untuk kalimat pembuka wacana
+        const positionBoost = i === 0 ? 0.04 : 0;
+        nextScores[i] = ((1 - damping) / n) + (damping * rankSum) + positionBoost;
+      }
+      scores = nextScores;
+    }
+
+    // Ambil kalimat skor tertinggi, lalu urutkan kembali sesuai alur bacaan asli
+    const rankedIndices = scores
+      .map((score, idx) => ({ score, idx }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxSentences)
+      .map((item) => item.idx)
+      .sort((a, b) => a - b);
+
+    return rankedIndices.map((idx) => sentences[idx]);
+  }
+
+  /* =========================================================================
+   * 4. CONTEXTUAL COREFERENCE RESOLVER (WORKING MEMORY TRACKER)
+   * ========================================================================= */
+  function resolveCoreference(promptText, history = []) {
+    if (!Array.isArray(history) || history.length === 0) return null;
+
+    const hasDeicticRef = /\b(tadi|sebelumnya|di atas|barusan|tersebut|itu|ini|lanjut|lanjutkan|ubah|perbaiki|revisi|tambahi|kurangi)\b/i.test(promptText);
+    if (!hasDeicticRef && promptText.split(/\s+/).length > 7) return null;
+
+    // Cari giliran percakapan terakhir yang punya substansi konten
+    const candidates = history.slice(-6).reverse();
+    let bestTurn = null;
+    let bestScore = -1;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const turn = candidates[i];
+      if (!turn || !turn.content || turn.content.length < 10) continue;
+
+      const recencyWeight = 1 - (i * 0.14);
+      const semanticAffinity = sentenceSimilarity(promptText, turn.content);
+      const total = (recencyWeight * 0.55) + (semanticAffinity * 0.45);
+
+      if (total > bestScore) {
+        bestScore = total;
+        bestTurn = turn;
+      }
+    }
+
+    if (!bestTurn || bestScore < 0.25) return null;
+
+    const { blocks, strippedText } = parseCodeBlocks(bestTurn.content);
+    const snippet = strippedText.slice(0, 160) + (strippedText.length > 160 ? '...' : '');
+    const artifactNote = blocks.length > 0 ? ` (memuat ${blocks.length} blok kode ${blocks[0].language})` : '';
 
     return {
-      raw,
-      normalized,
-      tokens,
-      topicKeywords,
-      activeTopic,
-      sentiment,
-      primaryIntent,
-      signals,
-      thinkingLevel
+      role: bestTurn.role || 'context',
+      summary: `${snippet}${artifactNote}`,
+      confidence: Number(bestScore.toFixed(2))
     };
+  }
+
+  /* =========================================================================
+   * 5. MAIN READER EXTRACTION ENTRYPOINT
+   * ========================================================================= */
+  function extract(promptText, ctx = {}) {
+    const cleanPrompt = String(promptText || '').trim();
+    if (!cleanPrompt) return '';
+
+    const { blocks, strippedText } = parseCodeBlocks(cleanPrompt);
+    const diagnostics = extractDiagnostics(cleanPrompt);
+    const history = Array.isArray(ctx.history) ? ctx.history : [];
+    const coref = resolveCoreference(cleanPrompt, history);
+
+    const isExplicitReadRequest = /\b(ringkas|rangkum|baca|intisari|poin penting|ekstrak|kesimpulan|pahami teks)\b/i.test(cleanPrompt);
+    const isLongPassage = strippedText.length >= 200 && splitSentences(strippedText).length >= 3;
+    const hasRichTechnicalPayload = blocks.length > 0 || diagnostics.errors.length > 0 || diagnostics.files.length >= 2;
+
+    // Jika pertanyaan pendek mandiri tanpa konteks panjang/kode/rujukan, kembalikan string kosong
+    if (!isExplicitReadRequest && !isLongPassage && !hasRichTechnicalPayload && !coref) {
+      return '';
+    }
+
+    const lines = [];
+
+    // 1. Resolusi Rujukan Konteks Percakapan
+    if (coref) {
+      lines.push(`- **Konteks Terkait Sebelumnya:** Mengacu pada giliran *${coref.role}* — "${coref.summary}"`);
+    }
+
+    // 2. Ringkasan Ekstraktif TextRank jika input berupa paragraf panjang / dokumen
+    if (isLongPassage || isExplicitReadRequest) {
+      const summarySentences = summarizeTextRank(strippedText, 3);
+      if (summarySentences.length > 0) {
+        lines.push(`- **Kalimat Kunci (TextRank):** ${summarySentences.join(' ')}`);
+      }
+    }
+
+    // 3. Frasa Kunci Semantik (RAKE)
+    const keyPhrases = extractKeyPhrases(strippedText, 4);
+    if (keyPhrases.length > 0 && (isLongPassage || isExplicitReadRequest || hasRichTechnicalPayload)) {
+      lines.push(`- **Entitas & Frasa Inti:** ${keyPhrases.map((p) => `\`${p}\``).join(', ')}`);
+    }
+
+    // 4. Struktur Blok Kode & Diagnostik Error
+    if (blocks.length > 0) {
+      const blockDesc = blocks.map((b) => `${b.language.toUpperCase()} (${b.lineCount} baris)`).join(', ');
+      lines.push(`- **Struktur Kode Terdeteksi:** ${blockDesc}`);
+    }
+
+    if (diagnostics.files.length > 0) {
+      lines.push(`- **File Terreferensi:** ${diagnostics.files.map((f) => `\`${f}\``).join(', ')}`);
+    }
+
+    if (diagnostics.errors.length > 0) {
+      lines.push(`- **Jejak Diagnostik / Error:** \`${diagnostics.errors[0]}\``);
+    }
+
+    return lines.join('\n');
   }
 
   return {
-    analyze,
-    tokenize: normalizeText
+    VERSION,
+    extract,
+    summarizeTextRank,
+    extractKeyPhrases,
+    parseCodeBlocks,
+    extractDiagnostics,
+    resolveCoreference
   };
 })();
