@@ -5,7 +5,7 @@
 const EngineMaster = (() => {
   'use strict';
 
-  const ENGINE_VERSION = '15';
+  const ENGINE_VERSION = '18';
   const BASE_PATH = 'engine/';
 
   const CORE_MODULES = [
@@ -13,8 +13,9 @@ const EngineMaster = (() => {
     'shared memory/ml-memory.js',
     'shared personality engine/duck-personality.js',
 
-    // 2. Live Code Runner
+    // 2. Live Code Runner & Multi-Agent Swarm
     'code_runner/duck-runner.js',
+    'agents/agent-swarm.js',
 
     // 3. ModuleLocal 1.0
     'module_local/lib-kamus.js',
@@ -34,6 +35,15 @@ const EngineMaster = (() => {
     'atomic_local/atomic-architect.js',
     'atomic_local/atomic-critic.js',
     'atomic_local/atomic-local-1.0.js'
+  ];
+
+  const CODEX_MODULES = [
+    'codex_1.0/codex-spec-parser.js',
+    'codex_1.0/codex-ui-composer.js',
+    'codex_1.0/codex-game-scaffold.js',
+    'codex_1.0/codex-firebase-bridge.js',
+    'codex_1.0/codex-syntax-verifier.js',
+    'codex_1.0/codex-1.0.js'
   ];
 
   function loadScript(src) {
@@ -61,12 +71,19 @@ const EngineMaster = (() => {
       }
     }
 
-    // Muat modul AtomicLocal 1.0 (opsional sampai semua 7 file selesai dibuat)
     for (const file of ATOMIC_MODULES) {
       try {
         await loadScript(file);
-      } catch (_) {
-        console.info('[EngineMaster] AtomicLocal modul belum tersedia:', file);
+      } catch (err) {
+        console.warn('[EngineMaster] Modul AtomicLocal gagal dimuat:', file, err);
+      }
+    }
+
+    for (const file of CODEX_MODULES) {
+      try {
+        await loadScript(file);
+      } catch (err) {
+        console.warn('[EngineMaster] Modul Codex 1.0 gagal dimuat:', file, err);
       }
     }
 
@@ -90,6 +107,7 @@ const EngineMaster = (() => {
     ready,
     CORE_MODULES,
     ATOMIC_MODULES,
+    CODEX_MODULES,
     ENGINE_VERSION
   };
 })();
