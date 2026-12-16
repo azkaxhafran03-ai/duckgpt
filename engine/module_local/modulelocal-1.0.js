@@ -1,12 +1,12 @@
 /**
- * ModuleLocal 1.0 — Orchestrator (engine/module_local/modulelocal-1.0.js)
+ * ModuleLocal 1.0 — File 3/3: Multi-Depth Orchestrator (engine/module_local/modulelocal-1.0.js)
  */
 
 const ModuleLocalEngine = (() => {
   'use strict';
 
   const MODEL_ID = 'ModuleLocal 1.0';
-  const DELAY_MAP = { Low: 80, Medium: 180, Hard: 300, Extra: 450 };
+  const DELAY_MAP = { Low: 60, Medium: 160, Hard: 280, Extra: 420 };
 
   let pendingAction = null;
   let initialized = false;
@@ -46,7 +46,10 @@ const ModuleLocalEngine = (() => {
     const textColor = chosenHex === '#f8fafc' ? '#0f172a' : '#f8fafc';
     let updated = htmlCode.replace(/background\s*:\s*#[0-9a-fA-F]{3,6}/g, `background:${chosenHex}`);
     if (updated === htmlCode && updated.includes('</style>')) {
-      updated = updated.replace('</style>', `body { background: ${chosenHex} !important; color: ${textColor} !important; }\n</style>`);
+      updated = updated.replace(
+        '</style>',
+        `body { background: ${chosenHex} !important; color: ${textColor} !important; }\n</style>`
+      );
     }
     return updated;
   }
@@ -58,9 +61,11 @@ const ModuleLocalEngine = (() => {
 
     if (!initialized) await initSharedMemory();
 
-    const packet = MLReader.analyze(promptText);
+    // Kirim history & thinkingLevel ke MLReader agar kedalaman konteks benar-benar berubah
+    const packet = MLReader.analyze(promptText, { history, thinkingLevel });
 
-    if (pendingAction && packet.domain !== 'casual_chat') {
+    // Lepas pendingAction jika niat utama berpindah (misal menyapa, ganti sifat, bikin app baru, dsb.)
+    if (pendingAction && packet.primaryIntent !== 'dialogue' && packet.primaryIntent !== 'knowledge_or_discussion') {
       pendingAction = null;
     }
 
@@ -69,6 +74,7 @@ const ModuleLocalEngine = (() => {
     let customizedAppResult = null;
     let webSearchResult = null;
 
+    // 1. Pembelajaran Ciri Hewan
     if (pendingAction && pendingAction.type === 'learn_animal' && packet.raw.length >= 4) {
       const cleanedTraits = packet.raw
         .replace(new RegExp(`^(?:ciri\\s*(?:ciri)?\\s*)?${pendingAction.animalName}\\s*(?:itu|adalah|punya)?\\s*`, 'i'), '')
@@ -80,8 +86,10 @@ const ModuleLocalEngine = (() => {
         cleanedTraits || packet.raw
       );
       pendingAction = null;
-    } else if (pendingAction && pendingAction.type === 'customize_app') {
-      if (packet.isAppModHint) {
+    }
+    // 2. Modifikasi Aplikasi yang Baru Saja Dibuat
+    else if (pendingAction && pendingAction.type === 'customize_app') {
+      if (packet.signals.isAppModHint) {
         const recolored = pendingAction.lastCode ? applyColorThemeToHtml(pendingAction.lastCode, packet.raw) : null;
         if (recolored) {
           pendingAction.lastCode = recolored;
@@ -96,18 +104,21 @@ const ModuleLocalEngine = (() => {
       }
     }
 
+    // 3. Simpan Identitas / Fakta ke Shared Memory
     if (!learnedAnimalResult && !customizedAppResult) {
-      if (packet.domain === 'user_intro' && packet.signals.introName) {
+      if (packet.primaryIntent === 'user_intro' && packet.signals.introName) {
         savedFact = await MLMemory.learnFact(`nama user adalah ${packet.signals.introName}`, 'global');
-      } else if (packet.domain === 'memory_store') {
+      } else if (packet.primaryIntent === 'memory_store') {
         savedFact = await MLMemory.learnFact(packet.raw, scope);
       }
     }
 
+    // 4. Web Search Otomatis (Aktif pada level Medium, Hard, Extra saat online)
     if (
       !learnedAnimalResult &&
       !customizedAppResult &&
-      packet.domain === 'web_search' &&
+      thinkingLevel !== 'Low' &&
+      packet.primaryIntent === 'knowledge_or_discussion' &&
       typeof MLWebSearch !== 'undefined' &&
       MLWebSearch.isOnline()
     ) {
@@ -117,7 +128,7 @@ const ModuleLocalEngine = (() => {
     const globalFacts = await MLMemory.listFacts('global');
     const scopedFacts = scope === 'global' ? globalFacts : [...globalFacts, ...(await MLMemory.listFacts(scope))];
 
-    await sleep(DELAY_MAP[thinkingLevel] || 180);
+    await sleep(DELAY_MAP[thinkingLevel] || 160);
 
     const output = MLReasoner.reason(packet, {
       thinkingLevel,
@@ -138,7 +149,7 @@ const ModuleLocalEngine = (() => {
     return {
       model: MODEL_ID,
       thinkingLevel,
-      intent: packet.domain,
+      intent: packet.primaryIntent,
       answer: output.answer,
       timestamp: Date.now()
     };
@@ -153,7 +164,7 @@ const ModuleLocalEngine = (() => {
     for (let i = 0; i < chunks.length; i++) {
       buf += chunks[i];
       if (typeof callbacks.onToken === 'function') callbacks.onToken(buf, res);
-      await sleep(8);
+      await sleep(7);
     }
 
     if (typeof callbacks.onComplete === 'function') callbacks.onComplete(res);
