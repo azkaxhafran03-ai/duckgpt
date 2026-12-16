@@ -265,7 +265,7 @@
     .msg-item.user { background: var(--bg-surface-2); border-color: var(--border-strong); }
     .msg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px; }
     .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
-    .msg-footer-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .msg-footer-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
     .chat-composer { padding: 14px 24px calc(16px + env(safe-area-inset-bottom)); background: var(--bg-sidebar); border-top: 1px solid var(--border); }
     .composer-inner {
       max-width: 800px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; padding: 8px;
@@ -421,7 +421,7 @@
           <span class="status-dot local"></span>
           <div class="status-copy">
             <span class="status-title">Local Series</span>
-            <span class="status-sub">ModuleLocal 1.0 · Ready</span>
+            <span id="sidebarEngineSub" class="status-sub">ModuleLocal 1.0 · Ready</span>
           </div>
         </div>
 
@@ -452,7 +452,7 @@
           </div>
         </div>
         <div class="topbar-right">
-          <span class="status-pill"><span class="status-dot local"></span><span>ModuleLocal 1.0 · Active</span></span>
+          <span class="status-pill"><span class="status-dot local"></span><span id="topbarStatusText">ModuleLocal 1.0 · Active</span></span>
         </div>
       </header>
 
@@ -466,7 +466,7 @@
   <div id="toastBanner" class="toast-banner hidden" role="status"></div>
 
   <!-- SATU PINTU ENGINE MASTER BOOTLOADER -->
-  <script src="engine/engine-master.js"></script>
+  <script src="engine/engine-master.js?v=14"></script>
 
   <script>
     const DuckGPTDB = (() => {
@@ -603,7 +603,11 @@
               <span>${formatDate(msg.timestamp)}</span>
             </div>
             <div class="msg-body">${escapeHTML(msg.content)}</div>
-            ${hasHtmlDoc ? `<div class="msg-footer-actions"><button type="button" class="btn btn-secondary btn-sm" data-copy-html="${escapeHTML(msg.id)}">Salin Kode HTML</button></div>` : ''}
+            ${hasHtmlDoc ? `
+              <div class="msg-footer-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-run-html="${escapeHTML(msg.id)}">▶ Jalankan Kode</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-copy-html="${escapeHTML(msg.id)}">Salin Kode HTML</button>
+              </div>` : ''}
           </div>
         `;
       }
@@ -674,6 +678,21 @@
       };
 
       const genId = (p) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      function resolveEngine(modelName) {
+        if (modelName === 'AtomicLocal 1.0' && typeof AtomicLocalEngine !== 'undefined') {
+          return AtomicLocalEngine;
+        }
+        return ModuleLocalEngine;
+      }
+
+      function updateActiveModelBadges(modelName) {
+        const label = modelName || 'ModuleLocal 1.0';
+        const topStatus = document.getElementById('topbarStatusText');
+        const sideStatus = document.getElementById('sidebarEngineSub');
+        if (topStatus) topStatus.textContent = `${label} · Active`;
+        if (sideStatus) sideStatus.textContent = `${label} · Ready`;
+      }
 
       async function completeSignIn(acc) {
         state.currentUser = { name: acc.name, email: acc.email, provider: acc.provider || 'Email' };
@@ -835,17 +854,20 @@
 
       function renderHome(container) {
         const userName = state.currentUser ? state.currentUser.name : 'Operator';
+        const atomicReady = typeof AtomicLocalEngine !== 'undefined';
         container.innerHTML = `
           <div class="page-inner">
             <section class="hero-banner">
               <div>
-                <span class="badge badge-standard" style="margin-bottom:10px;">ModuleLocal 1.0 · Vector & Compositional Engine</span>
+                <span class="badge badge-standard" style="margin-bottom:10px;">Local Series 1.0 · DuckRunner Live Sandbox</span>
                 <h1 class="hero-heading">Halo, ${DuckGPTUI.escapeHTML(userName)}.</h1>
-                <p class="card-subtitle" style="margin-top:6px;">Minta buatkan web/alat apapun (generator angka, kalkulator, toko belanja, timer, mini game), tanya ciri hewan punah seperti Trex, atau cek tag HTML.</p>
+                <p class="card-subtitle" style="margin-top:6px;">
+                  Bangun aplikasi web & jalankan langsung di dalam DuckGPT dengan <strong>DuckRunner</strong>, atau pilih engine <strong>ModuleLocal 1.0</strong> ${atomicReady ? 'dan <strong>AtomicLocal 1.0</strong>' : '(AtomicLocal 1.0 siap dipasang)'}.
+                </p>
               </div>
               <div class="mode-choice-grid">
                 <button type="button" class="mode-card" id="btnStartChat">
-                  <div><h2 class="card-title">Chat Mode</h2><p class="card-subtitle" style="margin-top:4px;">Percakapan lokal dengan vektor TF-IDF, Markov Chain, dan pembuatan kode otomatis.</p></div>
+                  <div><h2 class="card-title">Chat Mode</h2><p class="card-subtitle" style="margin-top:4px;">Percakapan lokal, ganti kepribadian AI, dan jalankan kode HTML/CSS/JS secara langsung.</p></div>
                 </button>
                 <button type="button" class="mode-card" id="btnStartWs">
                   <div><h2 class="card-title">Workspace Mode</h2><p class="card-subtitle" style="margin-top:4px;">Kelola folder lokal dan hubungkan project ke Firebase.</p></div>
@@ -875,7 +897,7 @@
         const chat = {
           id: genId('chat'),
           title: 'New Conversation',
-          model: 'ModuleLocal 1.0',
+          model: state.settings.defaultModel || 'ModuleLocal 1.0',
           thinkingLevel: state.settings.defaultThinking,
           messages: [],
           createdAt: Date.now(),
@@ -893,7 +915,7 @@
               <div class="card-header"><h2 class="card-title">Conversations</h2><button type="button" class="btn btn-primary btn-sm" id="clNew">+ New Chat</button></div>
               ${state.conversations.length === 0 ? '<p class="form-hint">Belum ada percakapan.</p>' : state.conversations.map((c) => `
                 <div class="list-row">
-                  <div><strong>${DuckGPTUI.escapeHTML(c.title)}</strong><div class="form-hint">${c.messages.length} pesan</div></div>
+                  <div><strong>${DuckGPTUI.escapeHTML(c.title)}</strong><div class="form-hint">${c.messages.length} pesan · ${DuckGPTUI.escapeHTML(c.model || 'ModuleLocal 1.0')}</div></div>
                   <div class="row">
                     <button type="button" class="btn btn-secondary btn-sm" data-open-chat="${c.id}">Buka</button>
                     <button type="button" class="btn btn-danger btn-sm" data-del-chat="${c.id}">Hapus</button>
@@ -917,19 +939,24 @@
         const chat = state.conversations.find((c) => c.id === state.activeChatId);
         if (!chat) { startNewChat(); return; }
         const opName = state.currentUser ? state.currentUser.name : 'Local Operator';
+        const activeModel = chat.model || 'ModuleLocal 1.0';
+        updateActiveModelBadges(activeModel);
 
         container.innerHTML = `
           <div class="chat-shell">
             <div class="chat-config-bar">
               <div class="chat-config-controls">
-                <span class="badge badge-standard">ModuleLocal 1.0</span>
+                <select id="chatModelSelect" class="select" style="width:auto;padding:5px 10px;font-weight:600;" aria-label="Pilih Model AI">
+                  <option value="ModuleLocal 1.0" ${activeModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                  <option value="AtomicLocal 1.0" ${activeModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                </select>
                 <div style="min-width:240px;">${DuckGPTUI.renderThinkingSelector(chat.thinkingLevel, 'data-chat-thinking')}</div>
               </div>
               <button type="button" class="btn btn-secondary btn-sm" id="chatNewBtn">+ New Chat</button>
             </div>
             <div id="chatThread" class="chat-thread">
               ${chat.messages.length === 0
-                ? `<div class="chat-empty-state"><h3 class="card-title">ModuleLocal 1.0 Siap</h3><p class="card-subtitle">Coba ketik: "buatkan generator angka random dari 9 sampai 1000", "apa ciri trex", atau "gunanya &lt;button&gt; apa".</p></div>`
+                ? `<div class="chat-empty-state"><h3 class="card-title">${DuckGPTUI.escapeHTML(activeModel)} Siap</h3><p class="card-subtitle">Minta buatkan aplikasi web atau mini game lalu klik <strong>▶ Jalankan Kode</strong> untuk langsung mencobanya di dalam DuckGPT.</p></div>`
                 : chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
             </div>
             <div class="chat-composer">
@@ -943,6 +970,17 @@
 
         const thread = document.getElementById('chatThread');
         thread.scrollTop = thread.scrollHeight;
+
+        document.getElementById('chatModelSelect').onchange = async (e) => {
+          const chosen = e.target.value;
+          if (chosen === 'AtomicLocal 1.0' && typeof AtomicLocalEngine === 'undefined') {
+            DuckGPTUI.showToast('Modul AtomicLocal 1.0 belum terpasang — memakai ModuleLocal 1.0.');
+          }
+          chat.model = chosen;
+          await DuckGPTDB.put('conversations', chat);
+          updateActiveModelBadges(chosen);
+          renderChat(container);
+        };
 
         container.querySelectorAll('[data-chat-thinking]').forEach((b) => {
           b.onclick = async () => {
@@ -963,10 +1001,13 @@
           sendBtn.disabled = true;
           input.value = '';
 
+          const currentModelName = chat.model || 'ModuleLocal 1.0';
+          const engine = resolveEngine(currentModelName);
+
           if (chat.messages.length === 0) chat.title = text.slice(0, 42);
           chat.messages.push({ id: genId('m'), role: 'user', content: text, timestamp: Date.now() });
 
-          const aiMsg = { id: genId('m'), role: 'assistant', model: 'ModuleLocal 1.0', content: '...', timestamp: Date.now() };
+          const aiMsg = { id: genId('m'), role: 'assistant', model: engine.MODEL_ID || currentModelName, content: '...', timestamp: Date.now() };
           chat.messages.push(aiMsg);
           thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
           thread.scrollTop = thread.scrollHeight;
@@ -974,27 +1015,35 @@
           const bodyNodes = thread.querySelectorAll('.msg-body');
           const liveNode = bodyNodes[bodyNodes.length - 1];
 
-          await ModuleLocalEngine.streamGenerate(
-            text,
-            { thinkingLevel: chat.thinkingLevel, history: chat.messages.slice(0, -1) },
-            {
-              onToken: (partial) => {
-                aiMsg.content = partial;
-                if (liveNode) liveNode.textContent = partial;
-                thread.scrollTop = thread.scrollHeight;
-              },
-              onComplete: async (res) => {
-                aiMsg.content = res.answer;
-                chat.updatedAt = Date.now();
-                await DuckGPTDB.put('conversations', chat);
-                thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-                thread.scrollTop = thread.scrollHeight;
-                state.isGenerating = false;
-                sendBtn.disabled = false;
-                input.focus();
+          try {
+            await engine.streamGenerate(
+              text,
+              { thinkingLevel: chat.thinkingLevel, history: chat.messages.slice(0, -1) },
+              {
+                onToken: (partial) => {
+                  aiMsg.content = partial;
+                  if (liveNode) liveNode.textContent = partial;
+                  thread.scrollTop = thread.scrollHeight;
+                },
+                onComplete: async (res) => {
+                  aiMsg.content = res.answer;
+                  aiMsg.model = res.model || aiMsg.model;
+                  chat.updatedAt = Date.now();
+                  await DuckGPTDB.put('conversations', chat);
+                  thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
+                  thread.scrollTop = thread.scrollHeight;
+                }
               }
-            }
-          );
+            );
+          } catch (err) {
+            console.error('Engine Stream Error:', err);
+            aiMsg.content = `[Error Engine]: ${err.message}`;
+            if (liveNode) liveNode.textContent = aiMsg.content;
+          } finally {
+            state.isGenerating = false;
+            sendBtn.disabled = false;
+            input.focus();
+          }
         };
 
         sendBtn.onclick = handleSend;
@@ -1015,7 +1064,7 @@
         document.getElementById('wsCreate').onclick = async () => {
           const name = document.getElementById('wsNameInp').value.trim();
           if (!name) return;
-          const ws = { id: genId('ws'), name, messages: [], firebase: { apiKey: '', databaseURL: '' }, createdAt: Date.now(), updatedAt: Date.now() };
+          const ws = { id: genId('ws'), name, model: state.settings.defaultModel || 'ModuleLocal 1.0', messages: [], firebase: { apiKey: '', databaseURL: '' }, createdAt: Date.now(), updatedAt: Date.now() };
           state.workspaces.unshift(ws);
           await DuckGPTDB.put('workspaces', ws);
           DuckGPTUI.closeModal();
@@ -1055,12 +1104,23 @@
         const ws = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
         if (!ws) { navigate('workspaces'); return; }
         if (!ws.firebase) ws.firebase = { apiKey: '', databaseURL: '' };
+        const wsModel = ws.model || 'ModuleLocal 1.0';
+        updateActiveModelBadges(wsModel);
 
         container.innerHTML = `
           <div class="workspace-layout">
             <div class="ws-header">
-              <div><strong>${DuckGPTUI.escapeHTML(ws.name)}</strong> <span class="badge">${ws.firebase.apiKey ? 'Firebase Connected' : 'Local Workspace'}</span></div>
-              <button type="button" class="btn btn-secondary btn-sm" id="wsPickFolderBtn">Pilih Folder Lokal</button>
+              <div class="row">
+                <strong>${DuckGPTUI.escapeHTML(ws.name)}</strong>
+                <span class="badge">${ws.firebase.apiKey ? 'Firebase Connected' : 'Local Workspace'}</span>
+              </div>
+              <div class="row">
+                <select id="wsModelSelect" class="select" style="width:auto;padding:5px 10px;font-weight:600;">
+                  <option value="ModuleLocal 1.0" ${wsModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                  <option value="AtomicLocal 1.0" ${wsModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" id="wsPickFolderBtn">Pilih Folder Lokal</button>
+              </div>
             </div>
             <div class="ws-tabs">
               <button type="button" class="ws-tab-btn ${state.activeWorkspaceTab === 'chat' ? 'active' : ''}" data-ws-tab="chat">Workspace Chat</button>
@@ -1070,6 +1130,12 @@
             <div id="wsBody" class="ws-body"></div>
           </div>
         `;
+
+        document.getElementById('wsModelSelect').onchange = async (e) => {
+          ws.model = e.target.value;
+          await DuckGPTDB.put('workspaces', ws);
+          updateActiveModelBadges(ws.model);
+        };
 
         container.querySelectorAll('[data-ws-tab]').forEach((b) => {
           b.onclick = () => { state.activeWorkspaceTab = b.getAttribute('data-ws-tab'); renderWorkspaceView(container); };
@@ -1163,7 +1229,7 @@
           body.innerHTML = `
             <div class="chat-shell" style="width:100%;">
               <div id="wsThread" class="chat-thread">
-                ${ws.messages.length === 0 ? `<div class="chat-empty-state"><h3 class="card-title">Workspace Chat: ${DuckGPTUI.escapeHTML(ws.name)}</h3><p class="card-subtitle">Tanya soal kode Firebase workspace ini atau minta buatkan komponen web baru.</p></div>` : ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
+                ${ws.messages.length === 0 ? `<div class="chat-empty-state"><h3 class="card-title">Workspace Chat: ${DuckGPTUI.escapeHTML(ws.name)}</h3><p class="card-subtitle">Tanya soal kode Firebase workspace ini atau minta buatkan komponen web baru lalu klik <strong>▶ Jalankan Kode</strong>.</p></div>` : ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
               </div>
               <div class="chat-composer">
                 <div class="composer-inner">
@@ -1176,42 +1242,68 @@
           const wsThread = document.getElementById('wsThread');
           wsThread.scrollTop = wsThread.scrollHeight;
           const wsInp = document.getElementById('wsChatInp');
+          const wsSendBtn = document.getElementById('wsChatSend');
+
           const sendWs = async () => {
             const txt = wsInp.value.trim();
-            if (!txt) return;
+            if (!txt || state.isGenerating) return;
+            state.isGenerating = true;
+            wsSendBtn.disabled = true;
             wsInp.value = '';
+
+            const engine = resolveEngine(ws.model || 'ModuleLocal 1.0');
             ws.messages.push({ id: genId('m'), role: 'user', content: txt, timestamp: Date.now() });
-            const aiMsg = { id: genId('m'), role: 'assistant', model: 'ModuleLocal 1.0', content: '...', timestamp: Date.now() };
+            const aiMsg = { id: genId('m'), role: 'assistant', model: engine.MODEL_ID || ws.model || 'ModuleLocal 1.0', content: '...', timestamp: Date.now() };
             ws.messages.push(aiMsg);
             wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
             const nodes = wsThread.querySelectorAll('.msg-body');
             const live = nodes[nodes.length - 1];
 
-            await ModuleLocalEngine.streamGenerate(
-              txt,
-              { workspaceInfo: { id: ws.id, name: ws.name, firebase: ws.firebase }, history: ws.messages.slice(0, -1) },
-              {
-                onToken: (p) => { aiMsg.content = p; if (live) live.textContent = p; wsThread.scrollTop = wsThread.scrollHeight; },
-                onComplete: async (r) => {
-                  aiMsg.content = r.answer;
-                  await DuckGPTDB.put('workspaces', ws);
-                  wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-                  wsThread.scrollTop = wsThread.scrollHeight;
+            try {
+              await engine.streamGenerate(
+                txt,
+                { workspaceInfo: { id: ws.id, name: ws.name, firebase: ws.firebase }, history: ws.messages.slice(0, -1) },
+                {
+                  onToken: (p) => { aiMsg.content = p; if (live) live.textContent = p; wsThread.scrollTop = wsThread.scrollHeight; },
+                  onComplete: async (r) => {
+                    aiMsg.content = r.answer;
+                    aiMsg.model = r.model || aiMsg.model;
+                    await DuckGPTDB.put('workspaces', ws);
+                    wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
+                    wsThread.scrollTop = wsThread.scrollHeight;
+                  }
                 }
-              }
-            );
+              );
+            } catch (err) {
+              console.error('Workspace Engine Error:', err);
+              aiMsg.content = `[Error Engine]: ${err.message}`;
+              if (live) live.textContent = aiMsg.content;
+            } finally {
+              state.isGenerating = false;
+              wsSendBtn.disabled = false;
+              wsInp.focus();
+            }
           };
-          document.getElementById('wsChatSend').onclick = sendWs;
+          wsSendBtn.onclick = sendWs;
           wsInp.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendWs(); } };
         }
       }
 
       function renderAgents(container) {
+        const atomicStatus = typeof AtomicLocalEngine !== 'undefined' ? 'Aktif & Terpasang' : 'Menunggu file atomic_local/';
         container.innerHTML = `
           <div class="page-inner">
             <div class="card">
-              <h2 class="card-title" style="margin-bottom:6px;">Local Agents</h2>
-              <p class="card-subtitle">Semua agent dimuat melalui EngineMaster (v${EngineMaster.ENGINE_VERSION}) di atas ModuleLocal 1.0.</p>
+              <h2 class="card-title" style="margin-bottom:6px;">Local Engines & Agents</h2>
+              <p class="card-subtitle" style="margin-bottom:14px;">Dimuat lewat EngineMaster (v${EngineMaster.ENGINE_VERSION}) dengan Shared Memory, Shared Personality, dan DuckRunner Live Sandbox.</p>
+              <div class="list-row">
+                <div><strong>ModuleLocal 1.0</strong><div class="form-hint">Semantic Frame & Slot Composer · Aktif</div></div>
+                <span class="badge badge-standard">Ready</span>
+              </div>
+              <div class="list-row">
+                <div><strong>AtomicLocal 1.0</strong><div class="form-hint">Multi-Pass Cognitive Pipeline · ${atomicStatus}</div></div>
+                <span class="badge">${typeof AtomicLocalEngine !== 'undefined' ? 'Ready' : 'Standby'}</span>
+              </div>
             </div>
           </div>
         `;
@@ -1230,6 +1322,13 @@
                     <button type="button" class="btn ${state.settings.theme === 'light' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setLight">Light Mode</button>
                   </div>
                 </div>
+                <div>
+                  <label class="form-label">Model Default Chat Baru</label>
+                  <div class="row" style="margin-top:6px;">
+                    <button type="button" class="btn ${state.settings.defaultModel === 'ModuleLocal 1.0' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setMod1">ModuleLocal 1.0</button>
+                    <button type="button" class="btn ${state.settings.defaultModel === 'AtomicLocal 1.0' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setMod2">AtomicLocal 1.0</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1243,6 +1342,16 @@
         document.getElementById('setLight').onclick = async () => {
           state.settings.theme = 'light';
           document.documentElement.setAttribute('data-theme', 'light');
+          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
+          renderSettings(container);
+        };
+        document.getElementById('setMod1').onclick = async () => {
+          state.settings.defaultModel = 'ModuleLocal 1.0';
+          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
+          renderSettings(container);
+        };
+        document.getElementById('setMod2').onclick = async () => {
+          state.settings.defaultModel = 'AtomicLocal 1.0';
           await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
           renderSettings(container);
         };
@@ -1267,6 +1376,24 @@
           if (cBtn) { navigate('chat', { chatId: cBtn.getAttribute('data-open-chat') }); return; }
           const wBtn = e.target.closest('[data-open-ws]');
           if (wBtn) { state.activeWorkspaceTab = 'chat'; navigate('workspace-view', { workspaceId: wBtn.getAttribute('data-open-ws') }); return; }
+
+          const runBtn = e.target.closest('[data-run-html]');
+          if (runBtn) {
+            if (typeof DuckRunner === 'undefined') {
+              DuckGPTUI.showToast('Modul DuckRunner belum dimuat.');
+              return;
+            }
+            const msgId = runBtn.getAttribute('data-run-html');
+            const activeChat = state.conversations.find((c) => c.id === state.activeChatId);
+            const activeWs = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
+            const pool = [...(activeChat?.messages || []), ...(activeWs?.messages || [])];
+            const found = pool.find((m) => m.id === msgId);
+            if (found && found.content) {
+              DuckRunner.run(found.content, `${found.model || 'DuckGPT'} — Live Sandbox`);
+            }
+            return;
+          }
+
           const copyBtn = e.target.closest('[data-copy-html]');
           if (copyBtn) {
             const msgId = copyBtn.getAttribute('data-copy-html');
@@ -1285,7 +1412,6 @@
         });
       }
 
-      // Menunggu EngineMaster selesai memuat semua modul JS sebelum aplikasi dimulai
       EngineMaster.ready
         .then(() => init())
         .catch((err) => {
