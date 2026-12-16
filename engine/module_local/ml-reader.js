@@ -1,292 +1,178 @@
 /**
- * ModuleLocal 1.0 — Natural Conversational Reasoner (engine/module_local/ml-reasoner.js)
+ * ModuleLocal 1.0 — Natural Intent & Context Reader (engine/module_local/ml-reader.js)
  */
 
-const MLReasoner = (() => {
+const MLReader = (() => {
   'use strict';
 
-  function formatName(rawName) {
-    if (!rawName) return '';
-    return rawName
-      .trim()
-      .split(/\s+/)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join(' ');
+  const SLANG_MAP = {
+    yg: 'yang', dg: 'dengan', dgn: 'dengan', dr: 'dari', utk: 'untuk',
+    gw: 'saya', gue: 'saya', aku: 'saya', ku: 'saya', lu: 'kamu', lo: 'kamu',
+    gmn: 'bagaimana', gimana: 'bagaimana', knp: 'kenapa', brp: 'berapa',
+    ga: 'tidak', gak: 'tidak', nggak: 'tidak', gk: 'tidak', tdk: 'tidak',
+    sdh: 'sudah', udh: 'sudah', blm: 'belum', bs: 'bisa', krn: 'karena',
+    tp: 'tapi', sm: 'sama', aja: 'saja', jg: 'juga', klo: 'kalau', kalo: 'kalau',
+    bgt: 'banget', skrg: 'sekarang', trs: 'terus', jd: 'jadi', bosen: 'bosan',
+    nya: 'nya'
+  };
+
+  function tokenize(text) {
+    const clean = String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9<>+\-*/%^().\s-]/g, ' ')
+      .trim();
+
+    const rawWords = clean.split(/\s+/).filter(Boolean);
+    const tokens = [];
+
+    for (const w of rawWords) {
+      const stripped = w.replace(/^[<>]+|[<>]+$/g, '');
+      if (SLANG_MAP[stripped]) {
+        tokens.push(...SLANG_MAP[stripped].split(' '));
+      } else if (stripped.length > 0) {
+        tokens.push(stripped);
+      }
+    }
+    return tokens;
   }
 
-  function pickNonRepeating(list, history = []) {
-    const recent = new Set(
-      history
-        .filter((m) => m.role === 'assistant')
-        .slice(-6)
-        .map((m) => String(m.content || '').trim())
+  function extractMathExpression(text) {
+    const expr = String(text || '')
+      .toLowerCase()
+      .replace(/,/g, '.')
+      .replace(/\b(dikali|kali|x|×)\b/g, '*')
+      .replace(/\b(dibagi|bagi|÷|:)\b/g, '/')
+      .replace(/\b(ditambah|tambah)\b/g, '+')
+      .replace(/\b(dikurangi|kurang)\b/g, '-')
+      .replace(/\b(pangkat)\b/g, '**')
+      .replace(/\^/g, '**')
+      .replace(/\bmod\b/g, '%');
+
+    const m = expr.match(/(\(?\s*-?\d+(?:\.\d+)?\s*\)?(?:\s*(?:\*\*|\*|\/|\+|\-|%)\s*\(?\s*-?\d+(?:\.\d+)?\s*\)?)+)/);
+    if (m) return m[1].replace(/\s+/g, '');
+
+    const sqrt = expr.match(/(?:akar|sqrt)\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/);
+    if (sqrt) return `Math.sqrt(${sqrt[1]})`;
+
+    const pct = expr.match(/(\d+(?:\.\d+)?)\s*%\s*(?:dari|of|\*)\s*(\d+(?:\.\d+)?)/);
+    if (pct) return `(${pct[1]}/100)*${pct[2]}`;
+
+    return null;
+  }
+
+  function extractBuildGoal(rawText) {
+    const m = rawText.match(
+      /(?:membuatkan|membuat|buatkan|bikinin|bikin|buat|rancang|ciptakan|bangun|generate|create|make|build)\s+(?:sebuah\s+|suatu\s+|saya\s+|aku\s+|dong\s+|deh\s+|ya\s+|lagi\s+)*(.+)$/i
     );
-    const fresh = list.filter((x) => !recent.has(x.trim()));
-    const pool = fresh.length > 0 ? fresh : list;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  function safeEvaluateMath(rawExpr) {
-    let expr = String(rawExpr || '').trim();
-    expr = expr.replace(/Math\.sqrt\((\d+(?:\.\d+)?)\)/g, (_, n) => String(Math.sqrt(parseFloat(n))));
-    const sanitized = expr.replace(/[^0-9+\-*/().% ]/g, '');
-    const value = Function(`"use strict"; return (${sanitized});`)();
-    if (!Number.isFinite(value)) throw new Error('Hasil tidak terdefinisi.');
-    return Number.isInteger(value) ? value.toLocaleString('id-ID') : Number(value.toFixed(6)).toString();
-  }
-
-  function buildEmpathyReply(norm, userName) {
-    const call = userName ? ` ${userName}` : '';
-    if (/\b(sakit|demam|pusing|batuk|pilek|flu|mual)\b/.test(norm)) {
-      return `Waduh, cepet sembuh ya${call}! Jangan dipaksain begadang atau mikir berat dulu, banyakin minum air putih sama istirahat. Lagi ngerasa sakit apa emangnya?`;
-    }
-    if (/\b(capek|lelah|stres)\b/.test(norm)) {
-      return `Istirahat dulu sebentar${call}, jangan diforsir terus. Tarik napas dulu, kalau mau cerita atau ngobrol santai biar rileks aku siap dengerin.`;
-    }
-    return `Lagi kurang enak mood-nya ya${call}? Santai aja, cerita aja kalau lagi pengen ngeluarin unek-unek.`;
-  }
-
-  function buildLocalKnowledgeFallback(norm, userName) {
-    const call = userName ? ` ${userName}` : '';
-    if (/\bmakanan\b/.test(norm)) {
-      return (
-        `Kalau versi paling populer dan sering masuk daftar makanan terenak dunia${call}, urutan atasnya biasanya diisi:\n` +
-        `1. Rendang (Indonesia)\n` +
-        `2. Nasi Goreng (Indonesia)\n` +
-        `3. Sushi (Jepang)\n` +
-        `4. Ramen (Jepang)\n` +
-        `5. Pizza Neapolitan (Italia)\n` +
-        `6. Tacos (Meksiko)\n` +
-        `7. Tom Yum Goong (Thailand)\n` +
-        `8. Peking Duck (Tiongkok)\n` +
-        `9. Sate (Indonesia)\n` +
-        `10. Croissant (Prancis)\n\n` +
-        `Dari daftar itu, mana yang paling favorit buatmu?`
-      );
+    if (m && m[1]) {
+      const goal = m[1]
+        .replace(/\b(yang\s+serandom\s+mungkin|serandom\s+mungkin|sederhana|simpel|dong|deh|ya|bro|aja|saja)\b/gi, '')
+        .replace(/[.!?]+$/, '')
+        .trim();
+      if (goal.length >= 2 && !/^(cerita|ide|topik|obrolan|suasana|daftar|list)$/i.test(goal)) {
+        return goal;
+      }
     }
     return null;
   }
 
-  function buildNaturalChatReply(packet, userName, history = [], webResult = null) {
-    const norm = packet.normalized;
-    const call = userName ? ` ${userName}` : '';
-
-    if (webResult && webResult.found) {
-      return (
-        `Ini info yang saya temukan soal **${webResult.title}** (${webResult.source}):\n\n` +
-        `${webResult.summary}\n\n` +
-        `Ada bagian lain yang mau dikulik lagi${call}?`
-      );
-    }
-
-    if (packet.domain === 'web_search') {
-      const localKnowledge = buildLocalKnowledgeFallback(norm, userName);
-      if (localKnowledge) return localKnowledge;
-      return `Saya sudah coba cari info soal itu di internet${call}, tapi hasil ringkasannya belum ketemu. Coba sebutkan kata kunci yang lebih spesifik ya.`;
-    }
-
-    if (/\b(makasih|terima kasih|mantap|keren|bagus|hebat|pintar|asik|seru|nice)\b/.test(norm)) {
-      return pickNonRepeating(
-        [
-          `Sama-sama${call}! Senang kalau cocok. Mau lanjut ngobrolin hal lain atau eksperimen fitur baru lagi?`,
-          `Siap${call}, mantap! Ada ide seru apa lagi yang kepikiran sekarang?`
-        ],
-        history
-      );
-    }
-
-    if (/\b(catur|chess|game|ngoding|coding|proyek|project|web|aplikasi)\b/.test(norm)) {
-      return pickNonRepeating(
-        [
-          `Seru tuh${call}! Lagi ngulik bagian mananya nih—gameplay-nya, tampilannya, atau logika kodenya?`,
-          `Kalau lagi ngerjain proyek kayak gitu${call}, bagian mana yang paling menantang menurutmu?`
-        ],
-        history
-      );
-    }
-
-    if (/\b(mending|pilih mana|atau)\b/.test(norm)) {
-      return `Kalau menurutku${call}, ambil dulu opsi yang paling ringan dan cepat jalan, baru dikembangkan pelan-pelan. Kamu sendiri lebih condong ke yang mana?`;
-    }
-
-    return pickNonRepeating(
-      [
-        `Iya juga ya${call}, masuk akal sih. Terus menurutmu sendiri enaknya gimana?`,
-        `Paham maksudmu${call}. Terus habis ini kamu kepikiran mau ngapain?`,
-        `Menarik juga sudut pandangnya${call}. Ceritain lebih detail dong, biar makin nyambung obrolannya.`
-      ],
-      history
+  function extractIntroName(rawText) {
+    const m = rawText.trim().match(
+      /^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam)?[,\s!]*(?:nama\s+(?:saya|aku|gw|gue|ku)\s+(?:adalah\s+)?|namaku\s+(?:adalah\s+)?|panggil\s+(?:saya|aku)\s+|(?:saya|aku|gw|gue)\s+)([a-zA-Z0-9_]{2,24})(?:[.!?\s]*)$/i
     );
+    if (!m) return null;
+    const candidate = m[1].trim();
+    const stop = new Set([
+      'mau', 'ingin', 'lagi', 'sedang', 'tanya', 'butuh', 'suka', 'bosan',
+      'gabut', 'tidur', 'makan', 'main', 'siapa', 'apa', 'bingung', 'capek', 'senang', 'sedih', 'sakit'
+    ]);
+    return stop.has(candidate.toLowerCase()) ? null : candidate.charAt(0).toUpperCase() + candidate.slice(1);
   }
 
-  function reason(packet, options = {}) {
-    const allFacts = options.allScopedFacts || [];
-    const userFact = allFacts.find((f) => f.key === 'nama user' || f.key === 'nama saya');
-    const userName = userFact ? formatName(userFact.value) : '';
-    const call = userName ? ` ${userName}` : '';
-    const history = options.history || [];
+  function isAppModificationHint(rawText) {
+    return /\b(background|latar|warna|merah|biru|hijau|kuning|hitam|putih|ungu|pink|oranye|abu|judul|teks|tombol|ukuran|font|tambah|ubah|ganti|rentang|sampai|harga|item|barang)\b/i.test(rawText) || /\d+/.test(rawText);
+  }
 
-    const persona = typeof DuckPersonality !== 'undefined' ? DuckPersonality.getActive() : null;
+  function analyze(rawMessage) {
+    const raw = String(rawMessage || '').trim();
+    const tokens = tokenize(raw);
+    const normalized = tokens.join(' ');
 
-    if (packet.domain === 'switch_persona' && persona) {
-      const switched = DuckPersonality.setPersona(packet.signals.switchPersona);
-      return {
-        answer: switched ? switched.switchedConfirm() : 'Kepribadian diperbarui.',
-        nextPendingAction: null
-      };
+    const mathExpression = extractMathExpression(raw);
+    const buildGoal = extractBuildGoal(raw);
+    const introName = extractIntroName(raw);
+    const switchPersona = typeof DuckPersonality !== 'undefined' ? DuckPersonality.detectSwitchCommand(raw) : null;
+
+    const animalMatches = typeof LibAnimals !== 'undefined' ? LibAnimals.findInText(normalized, tokens) : [];
+    const codingRef = typeof LibCoding !== 'undefined' && LibCoding.lookupReference ? LibCoding.lookupReference(raw, tokens) : null;
+
+    const isGreeting = /^(halo|hai|hi|hello|hey|yo|p|pagi|siang|sore|malam|assalamualaikum|apa kabar|gimana kabar|bagaimana kabar|lagi apa|ngapain)([,!.\s?]*)$/i.test(normalized);
+    const isBored = /\b(bosan|gabut|bt|jenuh|sepi|bingung mau ngapain)\b/.test(normalized);
+    const isEmpathyNeed = /\b(sakit|demam|pusing|batuk|pilek|flu|mual|sedih|galau|capek|lelah|stres|badmood)\b/.test(normalized);
+    const isIdentityAsk = /\b(siapa kamu|kamu siapa|who are you|bisa apa|fitur kamu)\b/.test(normalized);
+    const isDictAsk = /^(arti kata|makna kata|definisi)\s+([a-zA-Z0-9-]+)$/i.test(normalized);
+    const isKnowledgeQuery =
+      /^(cari|carikan|search|googling|sebutkan|jelaskan|top\s+\d+|rekomendasi|daftar|apa\s+itu|siapa\s+itu|siapa|apa\s+saja|kapan|dimana|di\s+mana|sejarah|fakta)\b/i.test(normalized) ||
+      /\b(terenak|terbaik|terbesar|tercepat|tertinggi|terpopuler|di dunia|di indonesia)\b/.test(normalized);
+
+    let domain = 'casual_chat';
+
+    if (switchPersona) {
+      domain = 'switch_persona';
+    } else if (introName) {
+      domain = 'user_intro';
+    } else if (/\b(siapa nama saya|nama saya siapa|ingat nama saya|tahu nama saya)\b/.test(normalized)) {
+      domain = 'ask_user_name';
+    } else if (/^(ingat|catat|simpan|hafalkan|remember)\b/.test(normalized)) {
+      domain = 'memory_store';
+    } else if (/\b(apa yang kamu ingat|cek memori|daftar memori)\b/.test(normalized)) {
+      domain = 'memory_recall';
+    } else if (mathExpression) {
+      domain = 'math';
+    } else if (buildGoal) {
+      domain = 'build_app';
+    } else if (isGreeting) {
+      domain = 'greeting';
+    } else if (isEmpathyNeed) {
+      domain = 'empathy_chat';
+    } else if (isBored) {
+      domain = 'bored_chat';
+    } else if (isIdentityAsk) {
+      domain = 'identity';
+    } else if (isDictAsk && typeof LibKamus !== 'undefined') {
+      domain = 'kamus';
+    } else if (animalMatches.length > 0 && /\b(hewan|binatang|ciri|dinosaurus|punah|apa itu)\b/.test(normalized)) {
+      domain = 'animal';
+    } else if (codingRef) {
+      domain = 'coding_ref';
+    } else if (tokens.includes('firebase') || normalized.includes('api key') || normalized.includes('database url')) {
+      domain = 'firebase_workspace';
+    } else if (isKnowledgeQuery) {
+      domain = 'web_search';
+    } else {
+      domain = 'casual_chat';
     }
-
-    if (options.learnedAnimalResult) {
-      const la = options.learnedAnimalResult;
-      const base = `Sip${call}, sekarang saya sudah hafal ciri-ciri ${la.nama} (${la.ciri}). Mau bahas hewan lain atau lanjut ngobrol?`;
-      return { answer: persona ? persona.styleReply(base) : base, nextPendingAction: null };
-    }
-
-    if (options.customizedAppResult) {
-      const app = options.customizedAppResult;
-      const base = `Oke${call}, tampilan dan pengaturan **${app.title}** sudah saya perbarui:\n\n${app.code}`;
-      return {
-        answer: persona ? persona.styleReply(base) : base,
-        nextPendingAction: options.previousPendingAction || null
-      };
-    }
-
-    let rawAnswer = '';
-    let nextPendingAction = null;
-    let skipPersonaWrapper = false;
-
-    switch (packet.domain) {
-      case 'greeting': {
-        rawAnswer = persona ? persona.greeting(userName) : `Halo${call}! Gimana kabarnya?`;
-        skipPersonaWrapper = true;
-        break;
-      }
-
-      case 'empathy_chat': {
-        rawAnswer = buildEmpathyReply(packet.normalized, userName);
-        skipPersonaWrapper = true;
-        break;
-      }
-
-      case 'bored_chat': {
-        rawAnswer = persona
-          ? persona.bored(userName)
-          : `Lagi bosan ya${call}? Mending kita ngobrol random atau bikin proyek kecil bareng!`;
-        skipPersonaWrapper = true;
-        break;
-      }
-
-      case 'identity': {
-        const pLabel = persona ? persona.label : 'Santai';
-        rawAnswer = `Saya ModuleLocal 1.0${call} (mode sifat aktif: **${pLabel}**). Kamu bisa ajak saya ngobrol santai, ubah sifatku kapan aja (misal: "jadi mode cool", "jadi mode chaos", "jadi mode tsundere"), minta bikinin web instan, atau cari info dari internet.`;
-        break;
-      }
-
-      case 'user_intro': {
-        const name = formatName(packet.signals.introName);
-        rawAnswer = `Halo ${name}! Salam kenal ya, nama kamu sudah saya simpan di memori bersama. Lagi sibuk apa sekarang?`;
-        break;
-      }
-
-      case 'ask_user_name': {
-        rawAnswer = userName
-          ? `Nama kamu ${userName}, masih tersimpan rapi di memori kok.`
-          : 'Kamu belum kenalan nih. Ketik aja namamu, misalnya: halo aku Azka.';
-        break;
-      }
-
-      case 'math': {
-        try {
-          const res = safeEvaluateMath(packet.signals.mathExpression);
-          rawAnswer = `Hasil dari ${packet.signals.mathExpression} itu **${res}**${call}.`;
-        } catch (err) {
-          rawAnswer = `Hitungan itu agak error nih${call}: ${err.message}`;
-        }
-        break;
-      }
-
-      case 'build_app': {
-        const synthesized = LibCoding.synthesizeApp(packet.signals.buildGoal, packet.raw);
-        rawAnswer =
-          `Siap${call}, ini **${synthesized.title}** yang sudah saya rakitkan:\n\n${synthesized.code}\n\n` +
-          `Kalau mau ubah warna background, judul, atau angkanya tinggal sebutkan aja, atau kalau mau lanjut ngobrol juga bebas.`;
-        nextPendingAction = {
-          type: 'customize_app',
-          title: synthesized.title,
-          goal: packet.signals.buildGoal,
-          lastCode: synthesized.code,
-          nodeIds: synthesized.nodeIds
-        };
-        break;
-      }
-
-      case 'animal': {
-        const animal = packet.animalMatches[0];
-        if (animal && animal.ciri) {
-          rawAnswer = `Kalau **${animal.nama}** (${animal.jenis || 'Hewan'}), ciri khasnya: ${animal.ciri}`;
-        } else if (animal) {
-          rawAnswer = `Saya tahu **${animal.nama}**, tapi catatan ciri-cirinya masih kosong${call}. Menurutmu ciri khasnya kayak gimana? Nanti saya simpan.`;
-          nextPendingAction = {
-            type: 'learn_animal',
-            animalKey: animal.key,
-            animalName: animal.nama
-          };
-        }
-        break;
-      }
-
-      case 'coding_ref': {
-        const ref = packet.codingRef;
-        rawAnswer = `Di **${ref.lang}**, \`${ref.name}\` dipakai untuk ${ref.fungsi.toLowerCase()}\nContoh:\n${ref.contoh}`;
-        break;
-      }
-
-      case 'kamus': {
-        const word = packet.normalized.split(' ').pop();
-        const entry = typeof LibKamus !== 'undefined' ? LibKamus.findExactWord(word) : null;
-        rawAnswer = entry
-          ? `Kata **"${entry.kata}"** artinya ${entry.arti.toLowerCase()}`
-          : `Kata "${word}" belum ada di kamus lokal.`;
-        break;
-      }
-
-      case 'memory_store': {
-        rawAnswer = options.savedFact
-          ? `Oke${call}, sudah saya catat di memori: "${options.savedFact.rawFact}".`
-          : 'Tulis hal yang mau saya ingat dengan jelas ya, misalnya: Ingat game favorit saya catur.';
-        break;
-      }
-
-      case 'memory_recall': {
-        rawAnswer = allFacts.length === 0
-          ? 'Memori bersama masih kosong.'
-          : `Ini yang tersimpan di memori bersama:\n${allFacts.map((f, i) => `${i + 1}. ${f.rawFact}`).join('\n')}`;
-        break;
-      }
-
-      case 'firebase_workspace': {
-        const ws = options.workspaceInfo;
-        rawAnswer = ws && ws.firebase && ws.firebase.apiKey
-          ? `Workspace **${ws.name}** sudah terhubung ke Firebase (${ws.firebase.databaseURL}).`
-          : 'Firebase di workspace ini belum disambungkan. Buka tab **Firebase** di atas untuk memasukkan API Key.';
-        break;
-      }
-
-      default: {
-        rawAnswer = buildNaturalChatReply(packet, userName, history, options.webSearchResult || null);
-        break;
-      }
-    }
-
-    const finalAnswer = !skipPersonaWrapper && persona ? persona.styleReply(rawAnswer) : rawAnswer;
 
     return {
-      answer: finalAnswer,
-      nextPendingAction
+      raw,
+      normalized,
+      tokens,
+      domain,
+      isAppModHint: isAppModificationHint(raw),
+      animalMatches,
+      codingRef,
+      signals: {
+        switchPersona,
+        mathExpression,
+        buildGoal,
+        introName
+      },
+      timestamp: Date.now()
     };
   }
 
   return {
-    reason
+    analyze,
+    tokenize
   };
 })();
