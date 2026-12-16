@@ -1,5 +1,5 @@
 /**
- * ModuleLocal 1.0 — Orchestrator (engine/modulelocal/modulelocal-1.0.js)
+ * ModuleLocal 1.0 — Orchestrator (engine/module_local/modulelocal-1.0.js)
  */
 
 const ModuleLocalEngine = (() => {
@@ -19,6 +19,38 @@ const ModuleLocalEngine = (() => {
     initialized = true;
   }
 
+  function applyColorThemeToHtml(htmlCode, rawRequest) {
+    const colorMap = {
+      biru: '#1d4ed8',
+      merah: '#b91c1c',
+      hijau: '#15803d',
+      kuning: '#ca8a04',
+      ungu: '#6d28d9',
+      pink: '#be185d',
+      hitam: '#09090b',
+      putih: '#f8fafc',
+      oranye: '#c2410c',
+      abu: '#374151'
+    };
+
+    const lower = rawRequest.toLowerCase();
+    let chosenHex = null;
+    for (const [indo, hex] of Object.entries(colorMap)) {
+      if (lower.includes(indo)) {
+        chosenHex = hex;
+        break;
+      }
+    }
+    if (!chosenHex) return null;
+
+    const textColor = chosenHex === '#f8fafc' ? '#0f172a' : '#f8fafc';
+    let updated = htmlCode.replace(/background\s*:\s*#[0-9a-fA-F]{3,6}/g, `background:${chosenHex}`);
+    if (updated === htmlCode && updated.includes('</style>')) {
+      updated = updated.replace('</style>', `body { background: ${chosenHex} !important; color: ${textColor} !important; }\n</style>`);
+    }
+    return updated;
+  }
+
   async function generate(promptText, context = {}) {
     const scope = context.workspaceInfo ? `ws_${context.workspaceInfo.id}` : 'global';
     const thinkingLevel = context.thinkingLevel || 'Medium';
@@ -28,7 +60,6 @@ const ModuleLocalEngine = (() => {
 
     const packet = MLReader.analyze(promptText);
 
-    // Lepas mode modifikasi aplikasi jika user ganti topik, menyapa, atau ganti sifat
     if (pendingAction && packet.domain !== 'casual_chat') {
       pendingAction = null;
     }
@@ -50,9 +81,16 @@ const ModuleLocalEngine = (() => {
       );
       pendingAction = null;
     } else if (pendingAction && pendingAction.type === 'customize_app') {
-      const hasParams = /\d+/.test(packet.raw) || /[,;\n]/.test(packet.raw) || /\b(tambah|ubah|ganti|rentang|sampai|harga|item|barang)\b/i.test(packet.raw);
-      if (hasParams) {
-        customizedAppResult = LibCoding.synthesizeApp(pendingAction.title, packet.raw, pendingAction);
+      if (packet.isAppModHint) {
+        const recolored = pendingAction.lastCode ? applyColorThemeToHtml(pendingAction.lastCode, packet.raw) : null;
+        if (recolored) {
+          pendingAction.lastCode = recolored;
+          customizedAppResult = { title: pendingAction.title, code: recolored };
+        } else {
+          const rebuilt = LibCoding.synthesizeApp(pendingAction.goal || pendingAction.title, packet.raw, pendingAction);
+          pendingAction.lastCode = rebuilt.code;
+          customizedAppResult = rebuilt;
+        }
       } else {
         pendingAction = null;
       }

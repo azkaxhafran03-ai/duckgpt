@@ -1,5 +1,5 @@
 /**
- * ModuleLocal 1.0 — Web Search Module (Online Wikipedia & DuckDuckGo Bridge)
+ * ModuleLocal 1.0 — Web Researcher (engine/module_local/web-researcher.js)
  */
 
 const MLWebSearch = (() => {
@@ -11,7 +11,7 @@ const MLWebSearch = (() => {
 
   function cleanQuery(rawText) {
     return String(rawText || '')
-      .replace(/^(?:tolong\s+)?(?:carikan|cari|search|googling|jelaskan|apa\s+itu|siapa\s+itu|siapa|apa\s+yang\s+dimaksud\s+dengan|info\s+tentang|tentang)\s+/i, '')
+      .replace(/^(?:tolong\s+)?(?:carikan|cari|search|googling|jelaskan|sebutkan|kasih\s+tahu|apa\s+itu|siapa\s+itu|siapa|apa\s+yang\s+dimaksud\s+dengan|info\s+tentang|tentang|daftar|rekomendasi)\s+/i, '')
       .replace(/[?!.]+$/g, '')
       .trim();
   }
@@ -19,7 +19,7 @@ const MLWebSearch = (() => {
   async function searchWikipedia(query, lang = 'id') {
     const searchUrl =
       `https://${lang}.wikipedia.org/w/api.php?action=query&list=search` +
-      `&srsearch=${encodeURIComponent(query)}&srlimit=2&format=json&origin=*`;
+      `&srsearch=${encodeURIComponent(query)}&srlimit=3&format=json&origin=*`;
 
     const res = await fetch(searchUrl);
     if (!res.ok) return null;
@@ -41,9 +41,23 @@ const MLWebSearch = (() => {
     return {
       title: sumData.title || topTitle,
       extract: sumData.extract,
-      url: sumData.content_urls?.desktop?.page || '',
       source: `Wikipedia (${lang.toUpperCase()})`
     };
+  }
+
+  async function searchDuckDuckGo(query) {
+    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.AbstractText) {
+      return {
+        title: data.Heading || query,
+        extract: data.AbstractText,
+        source: data.AbstractSource || 'DuckDuckGo'
+      };
+    }
+    return null;
   }
 
   async function search(rawPrompt) {
@@ -57,11 +71,9 @@ const MLWebSearch = (() => {
     }
 
     try {
-      // Coba Wikipedia Indonesia dulu, lalu fallback ke Inggris
       let result = await searchWikipedia(query, 'id');
-      if (!result) {
-        result = await searchWikipedia(query, 'en');
-      }
+      if (!result) result = await searchDuckDuckGo(query);
+      if (!result) result = await searchWikipedia(query, 'en');
 
       if (result) {
         return {
@@ -70,8 +82,7 @@ const MLWebSearch = (() => {
           query,
           title: result.title,
           summary: result.extract,
-          source: result.source,
-          url: result.url
+          source: result.source
         };
       }
 
