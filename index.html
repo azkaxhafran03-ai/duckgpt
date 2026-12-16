@@ -27,15 +27,9 @@
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
-      margin: 0;
-      padding: 0;
       height: 100%;
       background: var(--bg-app);
       color: var(--text-primary);
@@ -48,7 +42,6 @@
 
     .hidden { display: none !important; }
 
-    /* AUTH SCREEN */
     .auth-screen {
       position: fixed;
       inset: 0;
@@ -72,7 +65,6 @@
       gap: 16px;
     }
 
-    /* BRAND LOGO */
     .brand-lockup {
       display: flex;
       align-items: center;
@@ -91,19 +83,9 @@
       flex-shrink: 0;
     }
 
-    .brand-title {
-      font-size: 16px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
+    .brand-title { font-size: 16px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
 
-    .brand-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    /* APP SHELL */
     .app-shell {
       display: flex;
       height: 100%;
@@ -112,27 +94,29 @@
     }
 
     .sidebar {
-      width: 256px;
+      width: 264px;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 16px 12px;
+      padding: 14px 12px;
       flex-shrink: 0;
-      transition: transform 0.2s ease;
+      overflow: hidden;
     }
 
-    .sidebar.collapsed {
-      display: none;
-    }
+    .sidebar.collapsed { display: none; }
 
-    .nav-group {
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-top: 18px;
+      gap: 14px;
+      padding-right: 2px;
     }
+
+    .nav-group { display: flex; flex-direction: column; gap: 3px; }
 
     .nav-label {
       font-size: 11px;
@@ -140,38 +124,41 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
-      padding: 6px 10px 4px;
+      padding: 4px 10px;
     }
 
     .nav-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
-      padding: 9px 11px;
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
       text-align: left;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s;
     }
 
-    .nav-item:hover {
-      background: var(--bg-hover);
-      color: var(--text-primary);
-    }
-
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
     .nav-item.active {
       background: var(--bg-elevated);
       color: var(--text-primary);
       border-color: var(--border-subtle);
       font-weight: 600;
     }
+
+    .conv-del {
+      opacity: 0.5;
+      font-size: 14px;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .conv-del:hover { opacity: 1; color: #fca5a5; }
 
     .main-area {
       flex: 1;
@@ -182,7 +169,6 @@
       background: var(--bg-app);
     }
 
-    /* TOPBAR */
     .topbar {
       height: 54px;
       border-bottom: 1px solid var(--border-subtle);
@@ -194,11 +180,7 @@
       flex-shrink: 0;
     }
 
-    .topbar-left, .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
 
     .icon-btn {
       width: 34px;
@@ -211,10 +193,6 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-    }
-
-    .icon-btn:hover {
-      background: var(--bg-hover);
     }
 
     .mode-pill {
@@ -248,7 +226,6 @@
       box-shadow: 0 0 8px var(--green);
     }
 
-    /* PAGE CONTAINER */
     .page-container {
       flex: 1;
       overflow-y: auto;
@@ -273,15 +250,8 @@
       margin-bottom: 14px;
     }
 
-    .card-title {
-      font-size: 15.5px;
-      font-weight: 700;
-    }
-
-    .form-hint {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-    }
+    .card-title { font-size: 15.5px; font-weight: 700; }
+    .form-hint { font-size: 12.5px; color: var(--text-secondary); }
 
     .list-row {
       display: flex;
@@ -291,18 +261,9 @@
       padding: 13px 0;
       border-top: 1px solid var(--border-subtle);
     }
+    .list-row:first-child { border-top: none; padding-top: 4px; }
 
-    .list-row:first-child {
-      border-top: none;
-      padding-top: 4px;
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .badge {
       font-size: 11px;
@@ -313,15 +274,9 @@
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
     }
-
     .badge-ready { color: var(--green); border-color: rgba(34, 197, 94, 0.3); }
-    .badge-master { color: var(--amber); border-color: rgba(250, 204, 21, 0.3); }
-    .badge-programming { color: var(--blue); border-color: rgba(56, 189, 248, 0.3); }
-    .badge-research { color: #c084fc; border-color: rgba(192, 132, 252, 0.3); }
-    .badge-interactor { color: #34d399; border-color: rgba(52, 211, 153, 0.3); }
 
-    /* INPUTS & BUTTONS */
-    .input, .select, .textarea {
+    .input, .select {
       width: 100%;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
@@ -331,10 +286,6 @@
       font-family: inherit;
       font-size: 13.5px;
       outline: none;
-    }
-
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--border-strong);
     }
 
     .btn {
@@ -354,15 +305,11 @@
       white-space: nowrap;
     }
 
-    .btn:hover { opacity: 0.92; }
-
     .btn-secondary {
       background: var(--bg-elevated);
       color: var(--text-primary);
       border-color: var(--border-subtle);
     }
-
-    .btn-secondary:hover { background: var(--bg-hover); }
 
     .btn-danger {
       background: rgba(239, 68, 68, 0.14);
@@ -370,13 +317,8 @@
       border-color: rgba(239, 68, 68, 0.3);
     }
 
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
 
-    /* WORKSPACE & CHAT */
     .ws-subbar {
       display: flex;
       align-items: center;
@@ -407,7 +349,6 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .ws-tab.active {
       background: var(--bg-surface);
       color: var(--text-primary);
@@ -442,11 +383,7 @@
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
     }
-
-    .msg.user {
-      background: var(--bg-elevated);
-      border-color: var(--border-strong);
-    }
+    .msg.user { background: var(--bg-elevated); border-color: var(--border-strong); }
 
     .msg-meta {
       display: flex;
@@ -457,11 +394,7 @@
       margin-bottom: 6px;
     }
 
-    .msg-body {
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 13.5px;
-    }
+    .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
 
     .code-preview-block {
       margin-top: 10px;
@@ -518,7 +451,6 @@
       outline: none;
     }
 
-    /* MODAL & TOAST */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -542,18 +474,8 @@
       gap: 14px;
     }
 
-    .runner-modal {
-      max-width: 920px;
-      height: 84vh;
-    }
-
-    .runner-frame {
-      flex: 1;
-      width: 100%;
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      background: #ffffff;
-    }
+    .runner-modal { max-width: 920px; height: 84vh; }
+    .runner-frame { flex: 1; width: 100%; border: 1px solid var(--border-subtle); border-radius: 10px; background: #fff; }
 
     .toast-banner {
       position: fixed;
@@ -566,28 +488,16 @@
       border-radius: 11px;
       font-size: 13px;
       font-weight: 500;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
       z-index: 80;
-    }
-
-    @media (max-width: 768px) {
-      .sidebar {
-        position: fixed;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 40;
-      }
     }
   </style>
 </head>
 <body>
 
-  <!-- LOGIN & CREATE ACCOUNT SCREEN -->
-  <section id="authScreen" class="auth-screen hidden" aria-label="Halaman Masuk DuckGPT">
+  <section id="authScreen" class="auth-screen hidden">
     <div class="auth-card">
       <div class="brand-lockup">
-        <div class="duck-badge" aria-hidden="true">
+        <div class="duck-badge">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 6a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.3.5 1.8H7.5A3.5 3.5 0 0 0 4 14.8C4 17.1 6.2 19 9 19h6.2c2.7 0 4.8-1.9 4.8-4.3 0-1.6-.9-3-2.3-3.7.2-.4.3-.9.3-1.5A3.5 3.5 0 0 0 14 6Z"/>
             <path d="M17.5 9.2 20.5 9.8 17.8 11"/>
@@ -599,23 +509,18 @@
           <div class="brand-sub">Local Series 1.0 · Engine v18</div>
         </div>
       </div>
-
-      <p class="form-hint">Masuk atau buat akun lokal untuk menyimpan workspace, agen, dan memori proyek di browser.</p>
-
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <input id="authUsername" class="input" placeholder="Nama pengguna (misal: azka)" autocomplete="username" />
-        <input id="authPassword" type="password" class="input" placeholder="Kata sandi lokal" autocomplete="current-password" />
+        <input id="authUsername" class="input" placeholder="Nama pengguna (misal: azka)" />
         <button id="btnAuthSubmit" class="btn" type="button" style="width:100%;">Masuk / Buat Akun</button>
       </div>
     </div>
   </section>
 
-  <!-- MAIN APP SHELL -->
   <div id="appShell" class="app-shell">
     <aside id="sidebar" class="sidebar">
-      <div>
+      <div class="sidebar-scroll">
         <div class="brand-lockup" style="padding:4px 6px;">
-          <div class="duck-badge" aria-hidden="true">
+          <div class="duck-badge">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 6a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.3.5 1.8H7.5A3.5 3.5 0 0 0 4 14.8C4 17.1 6.2 19 9 19h6.2c2.7 0 4.8-1.9 4.8-4.3 0-1.6-.9-3-2.3-3.7.2-.4.3-.9.3-1.5A3.5 3.5 0 0 0 14 6Z"/>
               <path d="M17.5 9.2 20.5 9.8 17.8 11"/>
@@ -628,6 +533,8 @@
           </div>
         </div>
 
+        <button id="btnNewChat" class="btn" type="button" style="width:100%;">+ Chat Baru</button>
+
         <div class="nav-group">
           <div class="nav-label">Menu Utama</div>
           <button class="nav-item" data-nav="chat" type="button">Chat Mode</button>
@@ -637,11 +544,16 @@
         </div>
 
         <div class="nav-group">
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px 4px;">
+          <div class="nav-label">Riwayat Percakapan</div>
+          <div id="conversationList" style="display:flex;flex-direction:column;gap:3px;"></div>
+        </div>
+
+        <div class="nav-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 10px;">
             <span class="nav-label" style="padding:0;">Workspace</span>
             <button id="btnNewWorkspace" class="btn btn-secondary btn-sm" type="button">+ Baru</button>
           </div>
-          <div id="workspaceList" style="display:flex;flex-direction:column;gap:4px;"></div>
+          <div id="workspaceList" style="display:flex;flex-direction:column;gap:3px;"></div>
         </div>
       </div>
 
@@ -657,14 +569,14 @@
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="btnToggleSidebar" class="icon-btn" type="button" aria-label="Toggle Sidebar">☰</button>
+          <button id="btnToggleSidebar" class="icon-btn" type="button">☰</button>
           <strong id="topbarTitle" style="font-size:15px;">deng</strong>
           <span id="topbarModeBadge" class="mode-pill">Workspace Mode</span>
         </div>
         <div class="topbar-right">
           <div class="status-pill">
             <span class="status-dot"></span>
-            <span id="activeEngineLabel">Codex 1.0 · Ready</span>
+            <span id="activeEngineLabel">Ready</span>
           </div>
         </div>
       </header>
@@ -673,20 +585,15 @@
     </div>
   </div>
 
-  <!-- MODAL OVERLAY -->
-  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true"></div>
+  <div id="modalOverlay" class="modal-overlay hidden"></div>
+  <div id="toastBanner" class="toast-banner hidden"></div>
 
-  <!-- TOAST BANNER -->
-  <div id="toastBanner" class="toast-banner hidden" role="status"></div>
-
-  <!-- SATU PINTU ENGINE MASTER BOOTLOADER -->
   <script src="engine/engine-master.js?v=18"></script>
 
   <script>
     (() => {
       'use strict';
 
-      /* ---------------- UI UTILITIES ---------------- */
       const DuckGPTUI = window.DuckGPTUI || {
         escapeHTML(str) {
           return String(str ?? '')
@@ -708,9 +615,7 @@
           const ov = document.getElementById('modalOverlay');
           ov.innerHTML = html;
           ov.classList.remove('hidden');
-          ov.onclick = (e) => {
-            if (e.target === ov) DuckGPTUI.closeModal();
-          };
+          ov.onclick = (e) => { if (e.target === ov) DuckGPTUI.closeModal(); };
         },
         closeModal() {
           const ov = document.getElementById('modalOverlay');
@@ -720,20 +625,17 @@
       };
       window.DuckGPTUI = DuckGPTUI;
 
-      /* ---------------- INDEXEDDB STORAGE ---------------- */
       const DuckGPTDB = window.DuckGPTDB || (() => {
         const DB_NAME = 'DuckGPT_LocalSeries_v18';
-        const STORES = ['users', 'workspaces', 'agents', 'messages', 'settings'];
+        const STORES = ['users', 'workspaces', 'conversations', 'agents', 'messages', 'settings'];
 
         function open() {
           return new Promise((resolve, reject) => {
-            const req = indexedDB.open(DB_NAME, 1);
+            const req = indexedDB.open(DB_NAME, 2);
             req.onupgradeneeded = (e) => {
               const db = e.target.result;
               STORES.forEach((s) => {
-                if (!db.objectStoreNames.contains(s)) {
-                  db.createObjectStore(s, { keyPath: 'id' });
-                }
+                if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
               });
             };
             req.onsuccess = () => resolve(req.result);
@@ -775,13 +677,14 @@
       })();
       window.DuckGPTDB = DuckGPTDB;
 
-      /* ---------------- APP STATE ---------------- */
       const state = {
         user: null,
         view: 'workspace',
         wsTab: 'chat',
-        chatModel: 'Codex 1.0',
+        chatModel: 'AtomicLocal 1.0',
         wsModel: 'Multi-Agent Swarm',
+        conversations: [],
+        activeConversationId: null,
         workspaces: [],
         activeWorkspaceId: null,
         agents: [],
@@ -790,52 +693,26 @@
       };
 
       const DEFAULT_AGENTS = [
-        {
-          id: 'agent_master',
-          name: 'DuckMaster',
-          role: 'master',
-          model: 'AtomicLocal 1.0',
-          instruction: 'Menganalisis permintaan operator, memecah sub-tugas, dan mengoordinasikan tim.'
-        },
-        {
-          id: 'agent_programming',
-          name: 'DuckCoder',
-          role: 'programming',
-          model: 'Codex 1.0',
-          instruction: 'Merakit kode HTML/CSS/JS, game Canvas 2D/3D, dan integrasi Firebase.'
-        },
-        {
-          id: 'agent_research',
-          name: 'DuckResearcher',
-          role: 'research',
-          model: 'AtomicLocal 1.0',
-          instruction: 'Mencari referensi internet, mengecek memori workspace, & perhitungan logika.'
-        },
-        {
-          id: 'agent_interactor',
-          name: 'DuckInteractor',
-          role: 'interactor',
-          model: 'AtomicLocal 1.0',
-          instruction: 'Menyampaikan hasil kerja tim ke operator dengan jelas dan natural.'
-        }
+        { id: 'agent_master', name: 'DuckMaster', role: 'master', model: 'AtomicLocal 1.0', instruction: 'Menganalisis permintaan & membagi sub-tugas.' },
+        { id: 'agent_programming', name: 'DuckCoder', role: 'programming', model: 'Codex 1.0', instruction: 'Merakit kode HTML/CSS/JS, game Canvas, & Firebase.' },
+        { id: 'agent_research', name: 'DuckResearcher', role: 'research', model: 'AtomicLocal 1.0', instruction: 'Riset internet, memori workspace, & logika.' },
+        { id: 'agent_interactor', name: 'DuckInteractor', role: 'interactor', model: 'AtomicLocal 1.0', instruction: 'Menyampaikan hasil kerja tim dengan jelas.' }
       ];
 
       function getActiveWorkspace() {
         return state.workspaces.find((w) => w.id === state.activeWorkspaceId) || state.workspaces[0] || null;
       }
 
-      /* ---------------- ENGINE RESOLVER ---------------- */
+      function getActiveConversation() {
+        return state.conversations.find((c) => c.id === state.activeConversationId) || state.conversations[0] || null;
+      }
+
       function resolveEngine(modelName) {
-        if (modelName === 'Codex 1.0') {
-          if (typeof CodexEngine !== 'undefined') return CodexEngine;
-          return typeof AtomicLocalEngine !== 'undefined' ? AtomicLocalEngine : ModuleLocalEngine;
-        }
-        if (modelName === 'AtomicLocal 1.0' && typeof AtomicLocalEngine !== 'undefined') {
-          return AtomicLocalEngine;
-        }
-        if (typeof ModuleLocalEngine !== 'undefined') {
-          return ModuleLocalEngine;
-        }
+        if (modelName === 'Codex 1.0' && typeof CodexEngine !== 'undefined') return CodexEngine;
+        if (modelName === 'AtomicLocal 1.0' && typeof AtomicLocalEngine !== 'undefined') return AtomicLocalEngine;
+        if (modelName === 'ModuleLocal 1.0' && typeof ModuleLocalEngine !== 'undefined') return ModuleLocalEngine;
+        if (typeof AtomicLocalEngine !== 'undefined') return AtomicLocalEngine;
+        if (typeof ModuleLocalEngine !== 'undefined') return ModuleLocalEngine;
         return null;
       }
 
@@ -844,13 +721,10 @@
         if (el) el.textContent = label;
       }
 
-      /* ---------------- CODE EXTRACTION & DUCKRUNNER ---------------- */
       function extractHtmlArtifact(text) {
         const raw = String(text || '');
         const fenced = raw.match(/```(?:html|xml)?\s*([\s\S]*?)```/i);
-        if (fenced && /<(?:!DOCTYPE|html|div|canvas|script|style)\b/i.test(fenced[1])) {
-          return fenced[1].trim();
-        }
+        if (fenced && /<(?:!DOCTYPE|html|div|canvas|script|style)\b/i.test(fenced[1])) return fenced[1].trim();
         const docIdx = raw.indexOf('<!DOCTYPE html>');
         if (docIdx !== -1) {
           const endIdx = raw.lastIndexOf('</html>');
@@ -877,31 +751,72 @@
         if (frame) frame.srcdoc = code;
       }
 
-      /* ---------------- RENDER SIDEBAR WORKSPACES ---------------- */
-      function renderWorkspaceSidebar() {
-        const listEl = document.getElementById('workspaceList');
-        if (!listEl) return;
-        listEl.innerHTML = state.workspaces.map((ws) => {
-          const isActive = state.view === 'workspace' && ws.id === state.activeWorkspaceId;
-          return `
-            <button class="nav-item ${isActive ? 'active' : ''}" data-ws-id="${DuckGPTUI.escapeHTML(ws.id)}" type="button">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${DuckGPTUI.escapeHTML(ws.name)}</span>
-              <span class="badge">${ws.firebase?.databaseURL ? 'FB' : 'Local'}</span>
-            </button>
-          `;
-        }).join('');
+      function renderSidebarLists() {
+        const convEl = document.getElementById('conversationList');
+        if (convEl) {
+          const sorted = [...state.conversations].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          convEl.innerHTML = sorted.length === 0
+            ? '<div class="form-hint" style="padding:4px 10px;">Belum ada riwayat chat</div>'
+            : sorted.map((c) => {
+                const isActive = state.view === 'chat' && c.id === state.activeConversationId;
+                return `
+                  <div class="nav-item ${isActive ? 'active' : ''}" data-conv-id="${DuckGPTUI.escapeHTML(c.id)}">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${DuckGPTUI.escapeHTML(c.title || 'Percakapan Baru')}</span>
+                    <span class="conv-del" data-del-conv="${DuckGPTUI.escapeHTML(c.id)}" title="Hapus">×</span>
+                  </div>
+                `;
+              }).join('');
 
-        listEl.querySelectorAll('[data-ws-id]').forEach((btn) => {
-          btn.onclick = () => {
-            state.activeWorkspaceId = btn.getAttribute('data-ws-id');
-            state.view = 'workspace';
-            state.wsTab = 'chat';
-            renderApp();
-          };
-        });
+          convEl.querySelectorAll('[data-conv-id]').forEach((row) => {
+            row.onclick = (e) => {
+              if (e.target.hasAttribute('data-del-conv')) return;
+              state.activeConversationId = row.getAttribute('data-conv-id');
+              state.view = 'chat';
+              renderApp();
+            };
+          });
+
+          convEl.querySelectorAll('[data-del-conv]').forEach((del) => {
+            del.onclick = async (e) => {
+              e.stopPropagation();
+              const id = del.getAttribute('data-del-conv');
+              state.conversations = state.conversations.filter((x) => x.id !== id);
+              await DuckGPTDB.remove('conversations', id);
+              const related = state.messages.filter((m) => m.channel === `conv_${id}`);
+              for (const m of related) await DuckGPTDB.remove('messages', m.id);
+              state.messages = state.messages.filter((m) => m.channel !== `conv_${id}`);
+              if (state.activeConversationId === id) {
+                state.activeConversationId = state.conversations[0]?.id || null;
+              }
+              DuckGPTUI.showToast('Percakapan dihapus');
+              renderApp();
+            };
+          });
+        }
+
+        const listEl = document.getElementById('workspaceList');
+        if (listEl) {
+          listEl.innerHTML = state.workspaces.map((ws) => {
+            const isActive = state.view === 'workspace' && ws.id === state.activeWorkspaceId;
+            return `
+              <button class="nav-item ${isActive ? 'active' : ''}" data-ws-id="${DuckGPTUI.escapeHTML(ws.id)}" type="button">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${DuckGPTUI.escapeHTML(ws.name)}</span>
+                <span class="badge">${ws.firebase?.databaseURL ? 'FB' : 'Local'}</span>
+              </button>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('[data-ws-id]').forEach((btn) => {
+            btn.onclick = () => {
+              state.activeWorkspaceId = btn.getAttribute('data-ws-id');
+              state.view = 'workspace';
+              state.wsTab = 'chat';
+              renderApp();
+            };
+          });
+        }
       }
 
-      /* ---------------- RENDER MESSAGES ---------------- */
       function renderMessagesList(msgs, emptyTitle, emptySubtitle) {
         if (!msgs.length) {
           return `
@@ -940,35 +855,50 @@
         }).join('');
       }
 
-      /* ---------------- RENDER VIEWS ---------------- */
+      async function createNewConversation() {
+        const conv = {
+          id: 'conv_' + Date.now(),
+          title: 'Percakapan Baru',
+          updatedAt: Date.now()
+        };
+        state.conversations.unshift(conv);
+        state.activeConversationId = conv.id;
+        state.view = 'chat';
+        await DuckGPTDB.put('conversations', conv);
+        renderApp();
+      }
+
       function renderChatView(container) {
-        document.getElementById('topbarTitle').textContent = 'Chat Mode';
+        let conv = getActiveConversation();
+        if (!conv) {
+          createNewConversation();
+          return;
+        }
+
+        document.getElementById('topbarTitle').textContent = conv.title || 'Chat Mode';
         document.getElementById('topbarModeBadge').textContent = state.chatModel;
         updateStatusBadge(`${state.chatModel} · Active`);
 
-        const chatMsgs = state.messages.filter((m) => m.channel === 'chat');
+        const channel = `conv_${conv.id}`;
+        const chatMsgs = state.messages.filter((m) => m.channel === channel || (m.channel === 'chat' && conv.id === state.conversations[0]?.id));
 
         container.style.padding = '0';
         container.innerHTML = `
           <div class="ws-subbar">
             <div class="row">
-              <strong>Direct Engine Chat</strong>
-              <span class="badge">Personal & Coding</span>
+              <strong>${DuckGPTUI.escapeHTML(conv.title)}</strong>
+              <span class="badge">${chatMsgs.length} pesan</span>
             </div>
             <div class="row">
               <select id="chatModelSelect" class="select" style="width:auto;padding:6px 10px;font-size:12.5px;">
-                <option value="Codex 1.0" ${state.chatModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Programming)</option>
                 <option value="AtomicLocal 1.0" ${state.chatModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
                 <option value="ModuleLocal 1.0" ${state.chatModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                <option value="Codex 1.0" ${state.chatModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Coding)</option>
               </select>
             </div>
           </div>
           <div id="chatScroll" class="chat-scroll">
-            ${renderMessagesList(
-              chatMsgs,
-              'Mulai Percakapan di Chat Mode',
-              'Pilih Codex 1.0 untuk bikin game/aplikasi instan, atau AtomicLocal 1.0 untuk riset & logika.'
-            )}
+            ${renderMessagesList(chatMsgs, 'Mulai Percakapan Baru', 'Semua chat otomatis tersimpan di Riwayat Percakapan di sidebar kiri.')}
           </div>
           <div class="composer-wrap">
             <form id="chatForm" class="composer-box">
@@ -990,7 +920,7 @@
           btn.onclick = () => {
             const msg = chatMsgs[Number(btn.getAttribute('data-run-idx'))];
             const code = extractHtmlArtifact(msg?.content);
-            if (code) runInDuckRunner(code, `${msg.model || 'Codex 1.0'} Preview`);
+            if (code) runInDuckRunner(code, `${msg.model || 'DuckGPT'} Preview`);
           };
         });
 
@@ -1000,7 +930,12 @@
           const prompt = inp.value.trim();
           if (!prompt) return;
           inp.value = '';
-          await sendMessage('chat', prompt, state.chatModel, null);
+          if (conv.title === 'Percakapan Baru') {
+            conv.title = prompt.slice(0, 34) + (prompt.length > 34 ? '...' : '');
+          }
+          conv.updatedAt = Date.now();
+          await DuckGPTDB.put('conversations', conv);
+          await sendMessage(channel, prompt, state.chatModel, null);
         };
       }
 
@@ -1024,9 +959,9 @@
             <div class="row">
               <select id="wsModelSelect" class="select" style="width:auto;padding:6px 10px;font-size:12.5px;font-weight:600;">
                 <option value="Multi-Agent Swarm" ${state.wsModel === 'Multi-Agent Swarm' ? 'selected' : ''}>Multi-Agent Swarm (Tim Agen)</option>
-                <option value="Codex 1.0" ${state.wsModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Programming)</option>
                 <option value="AtomicLocal 1.0" ${state.wsModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
                 <option value="ModuleLocal 1.0" ${state.wsModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                <option value="Codex 1.0" ${state.wsModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Coding)</option>
               </select>
               <button id="btnPickFolder" class="btn btn-secondary btn-sm" type="button">Pilih Folder Lokal</button>
             </div>
@@ -1051,24 +986,16 @@
             try {
               const dirHandle = await window.showDirectoryPicker();
               const files = [];
-              for await (const entry of dirHandle.values()) {
-                files.push({ name: entry.name, kind: entry.kind });
-              }
+              for await (const entry of dirHandle.values()) files.push({ name: entry.name, kind: entry.kind });
               state.localFiles = files;
               state.wsTab = 'files';
-              DuckGPTUI.showToast(`Folder "${dirHandle.name}" dimuat (${files.length} item)`);
               renderWorkspaceView(container);
             } catch (_) {}
-          } else {
-            DuckGPTUI.showToast('Browser tidak mendukung akses folder langsung.');
           }
         };
 
         container.querySelectorAll('[data-ws-tab]').forEach((tab) => {
-          tab.onclick = () => {
-            state.wsTab = tab.getAttribute('data-ws-tab');
-            renderWorkspaceView(container);
-          };
+          tab.onclick = () => { state.wsTab = tab.getAttribute('data-ws-tab'); renderWorkspaceView(container); };
         });
 
         const wsBody = document.getElementById('wsBody');
@@ -1076,11 +1003,7 @@
         if (state.wsTab === 'chat') {
           wsBody.innerHTML = `
             <div id="wsChatScroll" class="chat-scroll">
-              ${renderMessagesList(
-                wsMsgs,
-                `Workspace Chat: ${ws.name}`,
-                'Tanya soal kode Firebase workspace ini atau minta buat komponen web/game baru lalu klik ▶ Jalankan Kode.'
-              )}
+              ${renderMessagesList(wsMsgs, `Workspace Chat: ${ws.name}`, 'Tanya soal kode workspace ini atau minta buat game/aplikasi lalu klik ▶ Jalankan Kode.')}
             </div>
             <div class="composer-wrap">
               <form id="wsChatForm" class="composer-box">
@@ -1113,31 +1036,16 @@
           wsBody.innerHTML = `
             <div style="padding:20px;overflow-y:auto;">
               <div class="card" style="max-width:560px;">
-                <div class="card-header">
-                  <div>
-                    <div class="card-title">Konfigurasi Firebase Workspace</div>
-                    <div class="form-hint">Otomatis dipakai oleh AgentSwarm & Codex 1.0 saat membuat aplikasi database.</div>
-                  </div>
-                </div>
+                <div class="card-title" style="margin-bottom:12px;">Konfigurasi Firebase Workspace</div>
                 <div style="display:flex;flex-direction:column;gap:12px;">
-                  <div>
-                    <label class="form-hint">Firebase API Key</label>
-                    <input id="fbApiKey" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.apiKey || '')}" placeholder="AIzaSy..." />
-                  </div>
-                  <div>
-                    <label class="form-hint">Realtime Database URL</label>
-                    <input id="fbDbUrl" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.databaseURL || '')}" placeholder="https://project-id-default-rtdb.firebaseio.com" />
-                  </div>
-                  <div>
-                    <label class="form-hint">Project ID</label>
-                    <input id="fbProjectId" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.projectId || '')}" placeholder="my-duckgpt-project" />
-                  </div>
+                  <input id="fbApiKey" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.apiKey || '')}" placeholder="Firebase API Key" />
+                  <input id="fbDbUrl" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.databaseURL || '')}" placeholder="Realtime Database URL" />
+                  <input id="fbProjectId" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.projectId || '')}" placeholder="Project ID" />
                   <button id="btnSaveFirebase" class="btn" type="button">Simpan Konfigurasi Firebase</button>
                 </div>
               </div>
             </div>
           `;
-
           document.getElementById('btnSaveFirebase').onclick = async () => {
             ws.firebase = {
               apiKey: document.getElementById('fbApiKey').value.trim(),
@@ -1145,27 +1053,17 @@
               projectId: document.getElementById('fbProjectId').value.trim()
             };
             await DuckGPTDB.put('workspaces', ws);
-            DuckGPTUI.showToast('Konfigurasi Firebase workspace disimpan!');
+            DuckGPTUI.showToast('Konfigurasi Firebase disimpan!');
             renderApp();
           };
         } else if (state.wsTab === 'files') {
           wsBody.innerHTML = `
             <div style="padding:20px;overflow-y:auto;">
               <div class="card" style="max-width:640px;">
-                <div class="card-header">
-                  <div>
-                    <div class="card-title">File Explorer Lokal</div>
-                    <div class="form-hint">Klik "Pilih Folder Lokal" di kanan atas untuk membaca struktur file proyek.</div>
-                  </div>
-                </div>
+                <div class="card-title" style="margin-bottom:10px;">File Explorer Lokal</div>
                 ${state.localFiles.length === 0
                   ? '<p class="form-hint">Belum ada folder lokal yang dipilih.</p>'
-                  : state.localFiles.map((f) => `
-                      <div class="list-row">
-                        <span>${f.kind === 'directory' ? '📁' : '📄'} ${DuckGPTUI.escapeHTML(f.name)}</span>
-                        <span class="badge">${DuckGPTUI.escapeHTML(f.kind)}</span>
-                      </div>
-                    `).join('')}
+                  : state.localFiles.map((f) => `<div class="list-row"><span>${f.kind === 'directory' ? '📁' : '📄'} ${DuckGPTUI.escapeHTML(f.name)}</span><span class="badge">${DuckGPTUI.escapeHTML(f.kind)}</span></div>`).join('')}
               </div>
             </div>
           `;
@@ -1175,36 +1073,12 @@
       function renderAgents(container) {
         document.getElementById('topbarTitle').textContent = 'Agents';
         document.getElementById('topbarModeBadge').textContent = 'Multi-Agent Swarm';
-        updateStatusBadge('EngineMaster v18 · Active');
 
-        const roleMeta = (typeof AgentSwarm !== 'undefined' && AgentSwarm.ROLE_META) || {
-          master: { label: 'Master', desc: 'Koordinator & pembagi tugas.' },
-          programming: { label: 'Programming', desc: 'Spesialis kode, game Canvas, & Firebase.' },
-          research: { label: 'Research', desc: 'Spesialis riset internet & logika.' },
-          interactor: { label: 'Interactor', desc: 'Komunikator operator.' }
-        };
-
-        const engineStatus = [
-          {
-            name: 'ModuleLocal 1.0',
-            desc: 'Semantic Frame & Slot Composer',
-            ready: typeof ModuleLocalEngine !== 'undefined'
-          },
-          {
-            name: 'AtomicLocal 1.0',
-            desc: 'Multi-Pass Cognitive Pipeline',
-            ready: typeof AtomicLocalEngine !== 'undefined'
-          },
-          {
-            name: 'Codex 1.0',
-            desc: 'Spesialis Rekayasa Perangkat Lunak, Game 2D/3D, & Firebase',
-            ready: typeof CodexEngine !== 'undefined'
-          },
-          {
-            name: 'AgentSwarm Orchestrator',
-            desc: 'Koordinator Kolaborasi Multi-Agen Workspace',
-            ready: typeof AgentSwarm !== 'undefined'
-          }
+        const engines = [
+          { name: 'ModuleLocal 1.0', desc: 'Semantic Frame & Slot Composer', ready: typeof ModuleLocalEngine !== 'undefined' },
+          { name: 'AtomicLocal 1.0', desc: 'Multi-Pass Cognitive Pipeline', ready: typeof AtomicLocalEngine !== 'undefined' },
+          { name: 'Codex 1.0', desc: 'Spesialis Rekayasa Perangkat Lunak & Game', ready: typeof CodexEngine !== 'undefined' },
+          { name: 'AgentSwarm', desc: 'Koordinator Tim Agen Workspace', ready: typeof AgentSwarm !== 'undefined' }
         ];
 
         container.style.padding = '20px';
@@ -1213,59 +1087,44 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Local Engines & Agents</div>
-                <div class="form-hint">Dimuat lewat EngineMaster (v18) dengan Shared Memory, Shared Personality, dan DuckRunner Live Sandbox.</div>
+                <div class="form-hint">Dimuat lewat EngineMaster (v18).</div>
               </div>
-              <span class="badge badge-ready">v18 Active</span>
             </div>
-            <div>
-              ${engineStatus.map((eng) => `
-                <div class="list-row">
-                  <div>
-                    <strong>${DuckGPTUI.escapeHTML(eng.name)}</strong>
-                    <div class="form-hint" style="margin-top:2px;">${DuckGPTUI.escapeHTML(eng.desc)}</div>
-                  </div>
-                  <span class="badge ${eng.ready ? 'badge-ready' : ''}">${eng.ready ? 'Ready' : 'Standby'}</span>
-                </div>
-              `).join('')}
-            </div>
+            ${engines.map((eng) => `
+              <div class="list-row">
+                <div><strong>${DuckGPTUI.escapeHTML(eng.name)}</strong><div class="form-hint">${DuckGPTUI.escapeHTML(eng.desc)}</div></div>
+                <span class="badge ${eng.ready ? 'badge-ready' : ''}">${eng.ready ? 'Ready' : 'Standby'}</span>
+              </div>
+            `).join('')}
           </div>
 
           <div class="card">
             <div class="card-header">
-              <div>
-                <div class="card-title">Tim Agen Workspace (Pemilihan Model Per-Agen)</div>
-                <div class="form-hint">Tentukan model masing-masing agen saat bekerja sama di Multi-Agent Swarm.</div>
-              </div>
+              <div class="card-title">Tim Agen Workspace</div>
               <button id="btnAddAgent" class="btn btn-sm" type="button">+ Tambah Agen</button>
             </div>
-            <div>
-              ${state.agents.map((ag) => `
-                <div class="list-row">
-                  <div>
-                    <div class="row">
-                      <strong>${DuckGPTUI.escapeHTML(ag.name)}</strong>
-                      <span class="badge badge-${DuckGPTUI.escapeHTML(ag.role)}">${DuckGPTUI.escapeHTML((roleMeta[ag.role]?.label) || ag.role)}</span>
-                    </div>
-                    <div class="form-hint" style="margin-top:3px;">${DuckGPTUI.escapeHTML(ag.instruction || roleMeta[ag.role]?.desc || '')}</div>
-                  </div>
-                  <div class="row">
-                    <select class="select" style="width:auto;padding:5px 10px;font-size:12px;font-weight:600;" data-agent-model="${DuckGPTUI.escapeHTML(ag.id)}">
-                      <option value="AtomicLocal 1.0" ${ag.model === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
-                      <option value="ModuleLocal 1.0" ${ag.model === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
-                      <option value="Codex 1.0" ${ag.model === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Coding)</option>
-                    </select>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-agent="${DuckGPTUI.escapeHTML(ag.id)}">Hapus</button>
-                  </div>
+            ${state.agents.map((ag) => `
+              <div class="list-row">
+                <div>
+                  <strong>${DuckGPTUI.escapeHTML(ag.name)}</strong> <span class="badge">${DuckGPTUI.escapeHTML(ag.role)}</span>
+                  <div class="form-hint">${DuckGPTUI.escapeHTML(ag.instruction || '')}</div>
                 </div>
-              `).join('')}
-            </div>
+                <div class="row">
+                  <select class="select" style="width:auto;padding:5px 10px;font-size:12px;" data-agent-model="${DuckGPTUI.escapeHTML(ag.id)}">
+                    <option value="AtomicLocal 1.0" ${ag.model === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                    <option value="ModuleLocal 1.0" ${ag.model === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                    <option value="Codex 1.0" ${ag.model === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0</option>
+                  </select>
+                  <button type="button" class="btn btn-danger btn-sm" data-del-agent="${DuckGPTUI.escapeHTML(ag.id)}">Hapus</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
         `;
 
         container.querySelectorAll('[data-agent-model]').forEach((sel) => {
           sel.onchange = async () => {
-            const id = sel.getAttribute('data-agent-model');
-            const target = state.agents.find((x) => x.id === id);
+            const target = state.agents.find((x) => x.id === sel.getAttribute('data-agent-model'));
             if (target) {
               target.model = sel.value;
               await DuckGPTDB.put('agents', target);
@@ -1279,7 +1138,6 @@
             const id = btn.getAttribute('data-del-agent');
             state.agents = state.agents.filter((x) => x.id !== id);
             await DuckGPTDB.remove('agents', id);
-            DuckGPTUI.showToast('Agen dihapus');
             renderAgents(container);
           };
         });
@@ -1288,34 +1146,24 @@
           DuckGPTUI.openModal(`
             <div class="modal-card">
               <div class="card-title">Tambah Agen Baru</div>
-              <input id="agNameInput" class="input" placeholder="Nama agen (misal: DuckArchitect)" />
+              <input id="agNameInput" class="input" placeholder="Nama agen" />
               <select id="agRoleSelect" class="select">
-                <option value="programming">Programming (Kode & Aplikasi)</option>
-                <option value="research">Research (Riset & Logika)</option>
-                <option value="master">Master (Koordinator)</option>
-                <option value="interactor">Interactor (Komunikator)</option>
+                <option value="programming">Programming</option>
+                <option value="research">Research</option>
+                <option value="master">Master</option>
+                <option value="interactor">Interactor</option>
               </select>
               <select id="agModelSelect" class="select">
-                <option value="Codex 1.0" selected>Codex 1.0 (Spesialis Programming)</option>
                 <option value="AtomicLocal 1.0">AtomicLocal 1.0</option>
                 <option value="ModuleLocal 1.0">ModuleLocal 1.0</option>
+                <option value="Codex 1.0">Codex 1.0</option>
               </select>
-              <input id="agInstrInput" class="input" placeholder="Instruksi khusus agen (opsional)" />
               <div class="row" style="justify-content:flex-end;">
                 <button class="btn btn-secondary" type="button" onclick="DuckGPTUI.closeModal()">Batal</button>
-                <button id="btnConfirmAddAgent" class="btn" type="button">Simpan Agen</button>
+                <button id="btnConfirmAddAgent" class="btn" type="button">Simpan</button>
               </div>
             </div>
           `);
-
-          document.getElementById('agRoleSelect').onchange = (e) => {
-            if (e.target.value === 'programming') {
-              document.getElementById('agModelSelect').value = 'Codex 1.0';
-            } else {
-              document.getElementById('agModelSelect').value = 'AtomicLocal 1.0';
-            }
-          };
-
           document.getElementById('btnConfirmAddAgent').onclick = async () => {
             const name = document.getElementById('agNameInput').value.trim();
             if (!name) return;
@@ -1324,12 +1172,11 @@
               name,
               role: document.getElementById('agRoleSelect').value,
               model: document.getElementById('agModelSelect').value,
-              instruction: document.getElementById('agInstrInput').value.trim()
+              instruction: ''
             };
             state.agents.push(newAgent);
             await DuckGPTDB.put('agents', newAgent);
             DuckGPTUI.closeModal();
-            DuckGPTUI.showToast(`Agen ${name} (${newAgent.model}) ditambahkan!`);
             renderAgents(container);
           };
         };
@@ -1338,79 +1185,38 @@
       function renderSettings(container) {
         document.getElementById('topbarTitle').textContent = 'Settings';
         document.getElementById('topbarModeBadge').textContent = 'System';
-
         container.style.padding = '20px';
         container.innerHTML = `
           <div class="card" style="max-width:560px;">
-            <div class="card-header">
-              <div>
-                <div class="card-title">Pengaturan Sistem & Memori</div>
-                <div class="form-hint">Kelola kepribadian asisten dan riwayat percakapan lokal.</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div>
-                <label class="form-hint">Kepribadian Shared Personality</label>
-                <select id="personaSelect" class="select">
-                  <option value="default">Default DuckGPT (Ramah & Praktis)</option>
-                  <option value="coder">Senior Engineer (Tegas & Teknis)</option>
-                  <option value="chill">Santai & Kasual</option>
-                </select>
-              </div>
-              <button id="btnClearHistory" class="btn btn-danger" type="button">Hapus Semua Riwayat Chat</button>
-            </div>
+            <div class="card-title" style="margin-bottom:12px;">Pengaturan Sistem</div>
+            <button id="btnClearHistory" class="btn btn-danger" type="button">Hapus Semua Riwayat Chat</button>
           </div>
         `;
-
-        document.getElementById('personaSelect').onchange = (e) => {
-          if (typeof DuckPersonality !== 'undefined' && DuckPersonality.setPersona) {
-            DuckPersonality.setPersona(e.target.value);
-          }
-          DuckGPTUI.showToast('Kepribadian diperbarui!');
-        };
-
         document.getElementById('btnClearHistory').onclick = async () => {
-          for (const m of state.messages) {
-            await DuckGPTDB.remove('messages', m.id);
-          }
+          for (const m of state.messages) await DuckGPTDB.remove('messages', m.id);
+          for (const c of state.conversations) await DuckGPTDB.remove('conversations', c.id);
           state.messages = [];
-          DuckGPTUI.showToast('Riwayat percakapan dibersihkan.');
+          state.conversations = [];
+          state.activeConversationId = null;
+          DuckGPTUI.showToast('Semua riwayat chat dibersihkan.');
+          renderApp();
         };
       }
 
-      /* ---------------- SEND & STREAM MESSAGE ---------------- */
       async function sendMessage(channel, promptText, selectedModel, workspaceInfo) {
-        const userMsg = {
-          id: 'msg_' + Date.now() + '_u',
-          channel,
-          role: 'user',
-          content: promptText,
-          timestamp: Date.now()
-        };
+        const userMsg = { id: 'msg_' + Date.now() + '_u', channel, role: 'user', content: promptText, timestamp: Date.now() };
         state.messages.push(userMsg);
         await DuckGPTDB.put('messages', userMsg);
 
-        const aiMsg = {
-          id: 'msg_' + (Date.now() + 1) + '_a',
-          channel,
-          role: 'assistant',
-          model: selectedModel,
-          content: 'Memproses...',
-          timestamp: Date.now() + 1
-        };
+        const aiMsg = { id: 'msg_' + (Date.now() + 1) + '_a', channel, role: 'assistant', model: selectedModel, content: 'Memproses...', timestamp: Date.now() + 1 };
         state.messages.push(aiMsg);
         renderApp();
 
-        const history = state.messages
-          .filter((m) => m.channel === channel && m.id !== aiMsg.id)
-          .slice(-8)
-          .map((m) => ({ role: m.role, content: m.content }));
-
-        const onToken = (partialText) => {
-          aiMsg.content = partialText;
+        const history = state.messages.filter((m) => m.channel === channel && m.id !== aiMsg.id).slice(-8).map((m) => ({ role: m.role, content: m.content }));
+        const onToken = (partial) => {
+          aiMsg.content = partial;
           const bodies = document.querySelectorAll('.msg.assistant .msg-body');
-          const lastBody = bodies[bodies.length - 1];
-          if (lastBody) lastBody.textContent = partialText;
+          if (bodies.length) bodies[bodies.length - 1].textContent = partial;
         };
 
         try {
@@ -1428,44 +1234,37 @@
             } else if (engine && typeof engine.generate === 'function') {
               result = await engine.generate(promptText, ctx);
             } else {
-              result = { model: selectedModel, answer: 'Engine belum siap. Pastikan EngineMaster v18 berhasil memuat modul.' };
+              result = { model: selectedModel, answer: 'Modul engine lokal masih dimuat, coba kirim ulang pesan.' };
             }
           }
-
           aiMsg.model = result.model || selectedModel;
           aiMsg.content = result.answer || String(result);
         } catch (err) {
-          aiMsg.content = `Terjadi kendala saat menjalankan ${selectedModel}: ${err.message}`;
+          aiMsg.content = `Kendala pada ${selectedModel}: ${err.message}`;
         }
 
         await DuckGPTDB.put('messages', aiMsg);
         renderApp();
       }
 
-      /* ---------------- MAIN RENDER DISPATCHER ---------------- */
       function renderApp() {
         document.querySelectorAll('[data-nav]').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-nav') === state.view);
         });
-        renderWorkspaceSidebar();
+        renderSidebarLists();
 
         const container = document.getElementById('pageContainer');
         if (!container) return;
-
         if (state.view === 'chat') renderChatView(container);
         else if (state.view === 'agents') renderAgents(container);
         else if (state.view === 'settings') renderSettings(container);
         else renderWorkspaceView(container);
       }
 
-      /* ---------------- AUTH & BOOTSTRAP ---------------- */
       async function bootstrapApp() {
         const users = await DuckGPTDB.getAll('users');
         const savedSessionId = localStorage.getItem('duckgpt_session_user');
-
-        if (savedSessionId) {
-          state.user = users.find((u) => u.id === savedSessionId) || null;
-        }
+        if (savedSessionId) state.user = users.find((u) => u.id === savedSessionId) || null;
 
         if (!state.user) {
           document.getElementById('authScreen').classList.remove('hidden');
@@ -1479,58 +1278,52 @@
             localStorage.setItem('duckgpt_session_user', existing.id);
             state.user = existing;
             document.getElementById('authScreen').classList.add('hidden');
-            DuckGPTUI.showToast(`Selamat datang, ${existing.name}!`);
             await loadDataAndRender();
           };
           return;
         }
-
         await loadDataAndRender();
       }
 
       async function loadDataAndRender() {
         document.getElementById('sidebarUser').textContent = state.user?.name || 'Operator';
 
+        state.conversations = await DuckGPTDB.getAll('conversations');
+        if (state.conversations.length === 0) {
+          const defaultConv = { id: 'conv_default', title: 'Percakapan Utama', updatedAt: Date.now() };
+          await DuckGPTDB.put('conversations', defaultConv);
+          state.conversations.push(defaultConv);
+        }
+        if (!state.activeConversationId) state.activeConversationId = state.conversations[0].id;
+
         state.workspaces = await DuckGPTDB.getAll('workspaces');
         if (state.workspaces.length === 0) {
-          const defaultWs = {
-            id: 'ws_default',
-            name: 'deng',
-            firebase: { apiKey: '', databaseURL: '', projectId: '' }
-          };
+          const defaultWs = { id: 'ws_default', name: 'deng', firebase: { apiKey: '', databaseURL: '', projectId: '' } };
           await DuckGPTDB.put('workspaces', defaultWs);
           state.workspaces.push(defaultWs);
         }
-        if (!state.activeWorkspaceId) {
-          state.activeWorkspaceId = state.workspaces[0].id;
-        }
+        if (!state.activeWorkspaceId) state.activeWorkspaceId = state.workspaces[0].id;
 
         state.agents = await DuckGPTDB.getAll('agents');
         if (state.agents.length === 0) {
-          for (const ag of DEFAULT_AGENTS) {
-            await DuckGPTDB.put('agents', ag);
-          }
+          for (const ag of DEFAULT_AGENTS) await DuckGPTDB.put('agents', ag);
           state.agents = [...DEFAULT_AGENTS];
         }
 
         state.messages = await DuckGPTDB.getAll('messages');
 
+        document.getElementById('btnNewChat').onclick = createNewConversation;
         document.querySelectorAll('[data-nav]').forEach((btn) => {
-          btn.onclick = () => {
-            state.view = btn.getAttribute('data-nav');
-            renderApp();
-          };
+          btn.onclick = () => { state.view = btn.getAttribute('data-nav'); renderApp(); };
         });
-
         document.getElementById('btnToggleSidebar').onclick = () => {
           document.getElementById('sidebar').classList.toggle('collapsed');
         };
-
         document.getElementById('btnNewWorkspace').onclick = () => {
           DuckGPTUI.openModal(`
             <div class="modal-card">
               <div class="card-title">Buat Workspace Baru</div>
-              <input id="newWsName" class="input" placeholder="Nama workspace (misal: game-studio)" />
+              <input id="newWsName" class="input" placeholder="Nama workspace" />
               <div class="row" style="justify-content:flex-end;">
                 <button class="btn btn-secondary" type="button" onclick="DuckGPTUI.closeModal()">Batal</button>
                 <button id="btnConfirmWs" class="btn" type="button">Buat</button>
@@ -1540,21 +1333,15 @@
           document.getElementById('btnConfirmWs').onclick = async () => {
             const name = document.getElementById('newWsName').value.trim();
             if (!name) return;
-            const ws = {
-              id: 'ws_' + Date.now(),
-              name,
-              firebase: { apiKey: '', databaseURL: '', projectId: '' }
-            };
+            const ws = { id: 'ws_' + Date.now(), name, firebase: { apiKey: '', databaseURL: '', projectId: '' } };
             state.workspaces.push(ws);
             state.activeWorkspaceId = ws.id;
             state.view = 'workspace';
             await DuckGPTDB.put('workspaces', ws);
             DuckGPTUI.closeModal();
-            DuckGPTUI.showToast(`Workspace "${name}" dibuat!`);
             renderApp();
           };
         };
-
         document.getElementById('btnLogout').onclick = () => {
           localStorage.removeItem('duckgpt_session_user');
           location.reload();
