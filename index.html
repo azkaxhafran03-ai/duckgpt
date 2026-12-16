@@ -1,463 +1,671 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090B" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DuckGPT — Local Series 1.0</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23fafafa'/><text x='50' y='72' font-size='62' text-anchor='middle'>🦆</text></svg>" />
   <style>
     :root {
-      --bg-app: #09090B;
-      --bg-sidebar: #0D0D10;
+      --bg-app: #09090b;
+      --bg-sidebar: #0c0c0f;
       --bg-surface: #121216;
-      --bg-surface-2: #18181D;
-      --bg-surface-hover: #202027;
-      --bg-input: #0E0E12;
-      --text-primary: #FAFAFA;
-      --text-secondary: #A1A1AA;
-      --text-muted: #71717A;
-      --btn-primary-bg: #FAFAFA;
-      --btn-primary-text: #09090B;
-      --btn-primary-hover: #E4E4E7;
-      --border: #222228;
-      --border-strong: #32323B;
-      --danger: #EF4444;
-      --danger-soft: rgba(239, 68, 68, 0.12);
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-pill: 999px;
-      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.65);
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sidebar-width: 264px;
-      --sidebar-collapsed-width: 68px;
-      --topbar-height: 56px;
+      --bg-elevated: #18181d;
+      --bg-hover: #1f1f26;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #fafafa;
+      --accent-ink: #09090b;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --amber: #facc15;
+      --red: #ef4444;
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    [data-theme="light"] {
-      --bg-app: #FAFAFA;
-      --bg-sidebar: #FFFFFF;
-      --bg-surface: #FFFFFF;
-      --bg-surface-2: #F4F4F5;
-      --bg-surface-hover: #E4E4E7;
-      --bg-input: #FFFFFF;
-      --text-primary: #09090B;
-      --text-secondary: #52525B;
-      --text-muted: #71717A;
-      --btn-primary-bg: #09090B;
-      --btn-primary-text: #FAFAFA;
-      --btn-primary-hover: #27272A;
-      --border: #E4E4E7;
-      --border-strong: #D4D4D8;
-      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.12);
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; height: 100%;
-      background: var(--bg-app); color: var(--text-primary);
-      font-family: var(--font-sans); font-size: 14px; line-height: 1.55;
-      -webkit-font-smoothing: antialiased; overflow: hidden;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
     }
-    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
-    button { cursor: pointer; background: none; border: none; padding: 0; }
-    h1, h2, h3, h4, p, ul { margin: 0; }
-    ul { padding: 0; list-style: none; }
-    code { font-family: var(--font-mono); font-size: 12.5px; padding: 2px 6px; border-radius: 5px; background: var(--bg-surface-2); border: 1px solid var(--border); }
+
     .hidden { display: none !important; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
-    /* Login & Create Account Screen */
+    /* AUTH SCREEN */
     .auth-screen {
-      position: fixed; inset: 0; z-index: 80; background: var(--bg-app);
-      display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
+      position: fixed;
+      inset: 0;
+      background: var(--bg-app);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
     }
+
     .auth-card {
-      width: 100%; max-width: 420px; background: var(--bg-surface);
-      border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-      padding: 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    .auth-header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-    .auth-tabs {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px;
-      border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border);
-    }
-    .auth-tab-btn { padding: 8px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-    .auth-tab-btn.active { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
-    .auth-divider { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12px; }
-    .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-    .google-btn {
-      width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--bg-surface-2);
-      border: 1px solid var(--border-strong); color: var(--text-primary); font-weight: 600;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-    }
-    .google-btn:hover { background: var(--bg-surface-hover); border-color: var(--text-primary); }
 
-    /* App Shell */
-    .app-shell { display: flex; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
+    /* BRAND LOGO */
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .duck-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #fafafa;
+      color: #09090b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* APP SHELL */
+    .app-shell {
+      display: flex;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
     .sidebar {
-      width: var(--sidebar-width); flex-shrink: 0; background: var(--bg-sidebar);
-      border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; z-index: 40;
+      width: 256px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 12px;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
     }
-    .sidebar.collapsed { width: var(--sidebar-collapsed-width); }
-    .sidebar.collapsed .brand-text, .sidebar.collapsed .nav-label, .sidebar.collapsed .sidebar-section,
-    .sidebar.collapsed .status-copy, .sidebar.collapsed .user-meta, .sidebar.collapsed #sidebarLogoutBtn { display: none; }
-    .sidebar.collapsed .sidebar-top { justify-content: center; padding: 0 8px; }
-    .sidebar.collapsed .brand-lockup { display: none; }
-    .sidebar.collapsed .nav-item { justify-content: center; padding: 10px; }
-    .sidebar.collapsed .local-status-card, .sidebar.collapsed .user-profile-row { justify-content: center; }
 
-    .sidebar-top {
-      height: var(--topbar-height); padding: 0 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    .sidebar.collapsed {
+      display: none;
     }
-    .brand-lockup { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .brand-logo {
-      width: 32px; height: 32px; border-radius: var(--radius-sm);
-      background: var(--btn-primary-bg); color: var(--btn-primary-text);
-      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .brand-text { display: flex; flex-direction: column; min-width: 0; }
-    .brand-title { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
-    .brand-series { font-size: 11px; color: var(--text-muted); font-weight: 500; }
 
-    .sidebar-nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 18px;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 6px 10px 4px;
+    }
+
     .nav-item {
-      display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 12px;
-      border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500; color: var(--text-secondary);
-      text-align: left; border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
     }
-    .nav-item:hover { background: var(--bg-surface-2); color: var(--text-primary); }
-    .nav-item.active { background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-strong); font-weight: 600; }
 
-    .sidebar-section { flex: 1; overflow-y: auto; padding: 12px; border-top: 1px solid var(--border); }
-    .sidebar-section-header {
-      display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px;
-      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
     }
-    .shortcut-list { display: flex; flex-direction: column; gap: 3px; }
-    .shortcut-item {
-      display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
-      border-radius: var(--radius-sm); font-size: 13px; color: var(--text-secondary); text-align: left; border: 1px solid transparent;
+
+    .nav-item.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+      font-weight: 600;
     }
-    .shortcut-item:hover { background: var(--bg-surface-2); color: var(--text-primary); }
-    .shortcut-item.active { background: var(--bg-surface-2); border-color: var(--border-strong); color: var(--text-primary); font-weight: 600; }
-    .shortcut-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .shortcut-empty { padding: 8px 10px; font-size: 12px; color: var(--text-muted); border: 1px dashed var(--border); border-radius: var(--radius-sm); }
 
-    .sidebar-footer { padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-    .local-status-card { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border); }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--text-muted); }
-    .status-dot.local { background: var(--text-primary); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12); }
-    .status-copy { display: flex; flex-direction: column; min-width: 0; }
-    .status-title { font-size: 12px; font-weight: 600; }
-    .status-sub { font-size: 11px; color: var(--text-muted); }
-
-    .user-profile-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; }
-    .user-profile-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .user-avatar {
-      width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--bg-surface-2);
-      border: 1px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 13px; flex-shrink: 0;
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      background: var(--bg-app);
     }
-    .user-meta { display: flex; flex-direction: column; min-width: 0; }
-    .user-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .user-role { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Main Column & Topbar */
-    .main-column { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    /* TOPBAR */
     .topbar {
-      height: var(--topbar-height); flex-shrink: 0; padding: 0 24px; background: var(--bg-sidebar);
-      border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .topbar-left, .topbar-breadcrumb, .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .topbar-title { font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: var(--radius-pill);
-      background: var(--bg-surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 500; white-space: nowrap;
+      height: 54px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
     }
 
-    .page-container { flex: 1; overflow-y: auto; padding: 28px 32px; }
-    .page-container.no-padding { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-    .page-inner { max-width: 1140px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-    /* Components */
     .icon-btn {
-      width: 32px; height: 32px; border-radius: var(--radius-sm); display: inline-flex;
-      align-items: center; justify-content: center; color: var(--text-secondary); border: 1px solid transparent;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
-    .icon-btn:hover { background: var(--bg-surface-2); border-color: var(--border); color: var(--text-primary); }
-    .icon-btn-xs { width: 24px; height: 24px; }
 
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 15px;
-      border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; border: 1px solid transparent; white-space: nowrap;
+    .icon-btn:hover {
+      background: var(--bg-hover);
     }
-    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
-    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
-    .btn-secondary { background: var(--bg-surface-2); border-color: var(--border-strong); color: var(--text-primary); font-weight: 500; }
-    .btn-secondary:hover:not(:disabled) { background: var(--bg-surface-hover); }
-    .btn-danger { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
-    .btn-sm { padding: 5px 11px; font-size: 12.5px; }
 
-    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-    .card-title { font-size: 15.5px; font-weight: 650; }
-    .card-subtitle { font-size: 13px; color: var(--text-secondary); }
+    .mode-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* PAGE CONTAINER */
+    .page-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .form-hint {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .list-row:first-child {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
     .badge {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--radius-pill);
-      font-size: 11.5px; font-weight: 600; border: 1px solid var(--border-strong); background: var(--bg-surface-2); color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
     }
-    .badge-standard { background: transparent; border-color: var(--border-strong); color: var(--text-primary); }
-    .badge-master { border-color: #f59e0b; color: #fbbf24; }
-    .badge-programming { border-color: #3b82f6; color: #60a5fa; }
-    .badge-research { border-color: #10b981; color: #34d399; }
-    .badge-interactor { border-color: #a855f7; color: #c084fc; }
 
-    .form-group { display: flex; flex-direction: column; gap: 7px; }
-    .form-label { font-size: 13px; font-weight: 600; }
-    .form-hint { font-size: 12px; color: var(--text-secondary); }
+    .badge-ready { color: var(--green); border-color: rgba(34, 197, 94, 0.3); }
+    .badge-master { color: var(--amber); border-color: rgba(250, 204, 21, 0.3); }
+    .badge-programming { color: var(--blue); border-color: rgba(56, 189, 248, 0.3); }
+    .badge-research { color: #c084fc; border-color: rgba(192, 132, 252, 0.3); }
+    .badge-interactor { color: #34d399; border-color: rgba(52, 211, 153, 0.3); }
+
+    /* INPUTS & BUTTONS */
     .input, .select, .textarea {
-      width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
-      background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-primary); outline: none;
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
     }
-    .input:focus, .select:focus, .textarea:focus { border-color: var(--text-primary); }
-    .textarea { resize: vertical; min-height: 92px; }
 
-    .segmented-control {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px;
-      border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-strong);
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--border-strong);
     }
-    .seg-option { padding: 6px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); text-align: center; }
-    .seg-option.active { background: var(--btn-primary-bg); color: var(--btn-primary-text); font-weight: 650; }
 
-    .mode-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .hero-banner {
-      padding: 28px; border-radius: var(--radius-lg); background: var(--bg-surface);
-      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 20px;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .hero-heading { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .mode-card {
-      text-align: left; padding: 20px; border-radius: var(--radius-md); background: var(--bg-surface-2);
-      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px;
+
+    .btn:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
     }
-    .mode-card:hover { border-color: var(--text-primary); background: var(--bg-surface-hover); }
-    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-    .list-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .list-row:first-child { padding-top: 0; }
+    .btn-secondary:hover { background: var(--bg-hover); }
 
-    /* Chat */
-    .chat-shell { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .chat-config-bar {
-      padding: 10px 24px; background: var(--bg-surface); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
     }
-    .chat-config-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .chat-thread { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-    .chat-empty-state {
-      margin: auto; max-width: 580px; text-align: center; display: flex; flex-direction: column;
-      align-items: center; gap: 12px; padding: 28px; border-radius: var(--radius-lg);
-      border: 1px solid var(--border); background: var(--bg-surface);
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 8px;
     }
-    .msg-item { max-width: 800px; width: 100%; margin: 0 auto; padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-surface); }
-    .msg-item.user { background: var(--bg-surface-2); border-color: var(--border-strong); }
-    .msg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px; }
-    .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
-    .msg-footer-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-    .chat-composer { padding: 14px 24px calc(16px + env(safe-area-inset-bottom)); background: var(--bg-sidebar); border-top: 1px solid var(--border); }
-    .composer-inner {
-      max-width: 800px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; padding: 8px;
-      border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-strong);
+
+    /* WORKSPACE & CHAT */
+    .ws-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-sidebar);
+      flex-wrap: wrap;
     }
-    .composer-inner:focus-within { border-color: var(--text-primary); }
-    .composer-textarea { flex: 1; min-height: 38px; max-height: 140px; padding: 8px 10px; border: none; background: transparent; resize: none; outline: none; }
 
-    /* Workspace */
-    .workspace-layout { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .ws-header { padding: 12px 24px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .ws-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 24px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border); overflow-x: auto; }
-    .ws-tab-btn { padding: 6px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; color: var(--text-secondary); border: 1px solid transparent; white-space: nowrap; }
-    .ws-tab-btn.active { background: var(--bg-surface-2); border-color: var(--border-strong); color: var(--text-primary); font-weight: 600; }
-    .ws-body { flex: 1; overflow: hidden; display: flex; }
-    .explorer-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); width: 100%; height: 100%; overflow: hidden; }
-    .explorer-sidebar { background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .explorer-tree { flex: 1; overflow-y: auto; padding: 8px; }
-    .tree-node-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
-    .tree-node-row:hover, .tree-node-row.active { background: var(--bg-surface-2); color: var(--text-primary); }
-    .tree-node-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .explorer-editor-pane { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .editor-header { padding: 10px 18px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .editor-textarea { flex: 1; width: 100%; padding: 18px; border: none; background: var(--bg-app); color: var(--text-primary); font-family: var(--font-mono); font-size: 13px; line-height: 1.65; resize: none; outline: none; }
+    .ws-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
 
-    /* Modal & Toast */
-    .modal-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .modal-card { width: 100%; max-width: 480px; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 22px; display: flex; flex-direction: column; gap: 16px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .toast-banner { position: fixed; bottom: 20px; right: 20px; z-index: 100; padding: 10px 16px; border-radius: var(--radius-sm); background: var(--btn-primary-bg); color: var(--btn-primary-text); font-weight: 600; font-size: 13px; box-shadow: var(--shadow-md); }
-    .mobile-only { display: none; }
+    .ws-tab {
+      padding: 8px 14px;
+      border-radius: 9px 9px 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-    @media (max-width: 860px) {
-      .mobile-only { display: inline-flex; }
-      .page-container { padding: 18px 16px; }
-      .sidebar-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 35; }
-      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
-      .sidebar.mobile-open { transform: translateX(0); }
-      .mode-choice-grid, .role-grid { grid-template-columns: 1fr; }
-      .explorer-split { grid-template-columns: 1fr; grid-template-rows: 42% 58%; }
-      .explorer-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    .ws-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty-box {
+      margin: auto;
+      max-width: 480px;
+      text-align: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 26px 22px;
+    }
+
+    .msg {
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .msg.user {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .msg-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13.5px;
+    }
+
+    .code-preview-block {
+      margin-top: 10px;
+      background: #070709;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .code-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .code-preview-pre {
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      max-height: 220px;
+      overflow: auto;
+      color: #e4e4e7;
+    }
+
+    .composer-wrap {
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-app);
+    }
+
+    .composer-box {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 10px 8px 14px;
+    }
+
+    .composer-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    /* MODAL & TOAST */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .runner-modal {
+      max-width: 920px;
+      height: 84vh;
+    }
+
+    .runner-frame {
+      flex: 1;
+      width: 100%;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      z-index: 80;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+      }
     }
   </style>
 </head>
 <body>
+
   <!-- LOGIN & CREATE ACCOUNT SCREEN -->
   <section id="authScreen" class="auth-screen hidden" aria-label="Halaman Masuk DuckGPT">
     <div class="auth-card">
-      <div class="auth-header">
-        <div class="brand-logo" style="width:42px;height:42px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M14.5 4.5C12.3 4.5 10.6 6.1 10.6 8.2C10.6 9.1 10.9 9.9 11.4 10.5L6.2 11.4C4.7 11.7 3.8 13.1 4.1 14.6C4.6 17.4 7.1 19.5 10.2 19.5H15.2C18.1 19.5 20.2 17.3 20.2 14.5C20.2 12.6 19.1 11.1 17.5 10.4C18.1 9.8 18.4 9 18.4 8.2C18.4 6.1 16.7 4.5 14.5 4.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M18.3 8.1H21L19.4 9.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="15.3" cy="7.6" r="1.1" fill="currentColor"/>
+      <div class="brand-lockup">
+        <div class="duck-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 6a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.3.5 1.8H7.5A3.5 3.5 0 0 0 4 14.8C4 17.1 6.2 19 9 19h6.2c2.7 0 4.8-1.9 4.8-4.3 0-1.6-.9-3-2.3-3.7.2-.4.3-.9.3-1.5A3.5 3.5 0 0 0 14 6Z"/>
+            <path d="M17.5 9.2 20.5 9.8 17.8 11"/>
+            <circle cx="14.2" cy="8.8" r="0.8" fill="#09090b"/>
           </svg>
         </div>
-        <h1 class="card-title" style="font-size:20px;">DuckGPT — Local Series 1.0</h1>
-        <p class="card-subtitle">Masuk dengan Google atau Email untuk mengakses workspace, tim agen, dan memori lokalmu.</p>
+        <div>
+          <div class="brand-title">DuckGPT</div>
+          <div class="brand-sub">Local Series 1.0 · Engine v18</div>
+        </div>
       </div>
 
-      <button type="button" id="authGoogleBtn" class="google-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M21.35 11.1H12v2.9h5.35c-.25 1.4-1.65 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.95S8.78 6.2 12 6.2c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.68 3.65 14.55 2.7 12 2.7 6.86 2.7 2.7 6.86 2.7 12s4.16 9.3 9.3 9.3c5.37 0 8.93-3.77 8.93-9.08 0-.61-.07-1.08-.18-1.12z" fill="currentColor"/>
-        </svg>
-        <span>Lanjutkan dengan Google</span>
-      </button>
+      <p class="form-hint">Masuk atau buat akun lokal untuk menyimpan workspace, agen, dan memori proyek di browser.</p>
 
-      <div class="auth-divider">atau gunakan email</div>
-
-      <div class="auth-tabs">
-        <button type="button" class="auth-tab-btn active" id="tabLoginMode">Masuk</button>
-        <button type="button" class="auth-tab-btn" id="tabRegisterMode">Buat Akun</button>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input id="authUsername" class="input" placeholder="Nama pengguna (misal: azka)" autocomplete="username" />
+        <input id="authPassword" type="password" class="input" placeholder="Kata sandi lokal" autocomplete="current-password" />
+        <button id="btnAuthSubmit" class="btn" type="button" style="width:100%;">Masuk / Buat Akun</button>
       </div>
-
-      <form id="emailLoginForm" class="form-group" style="gap:12px;">
-        <div class="form-group">
-          <label class="form-label" for="loginEmailInput">Email</label>
-          <input id="loginEmailInput" class="input" type="email" placeholder="nama@email.com" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="loginPasswordInput">Kata Sandi</label>
-          <input id="loginPasswordInput" class="input" type="password" placeholder="Masukkan kata sandi" required />
-        </div>
-        <div id="loginErrorText" class="form-hint" style="color:var(--danger);"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Masuk dengan Email</button>
-      </form>
-
-      <form id="emailRegisterForm" class="form-group hidden" style="gap:12px;">
-        <div class="form-group">
-          <label class="form-label" for="regNameInput">Nama Panggilan</label>
-          <input id="regNameInput" class="input" type="text" placeholder="Contoh: Azka" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regEmailInput">Email</label>
-          <input id="regEmailInput" class="input" type="email" placeholder="nama@email.com" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="regPasswordInput">Kata Sandi</label>
-          <input id="regPasswordInput" class="input" type="password" placeholder="Minimal 4 karakter" required />
-        </div>
-        <div id="registerErrorText" class="form-hint" style="color:var(--danger);"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Buat Akun & Masuk</button>
-      </form>
     </div>
   </section>
 
   <!-- MAIN APP SHELL -->
   <div id="appShell" class="app-shell">
-    <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
-
-    <aside id="mainSidebar" class="sidebar" aria-label="Main Navigation">
-      <div class="sidebar-top">
-        <div class="brand-lockup">
-          <div class="brand-logo" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M14.5 4.5C12.3 4.5 10.6 6.1 10.6 8.2C10.6 9.1 10.9 9.9 11.4 10.5L6.2 11.4C4.7 11.7 3.8 13.1 4.1 14.6C4.6 17.4 7.1 19.5 10.2 19.5H15.2C18.1 19.5 20.2 17.3 20.2 14.5C20.2 12.6 19.1 11.1 17.5 10.4C18.1 9.8 18.4 9 18.4 8.2C18.4 6.1 16.7 4.5 14.5 4.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M18.3 8.1H21L19.4 9.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="15.3" cy="7.6" r="1.1" fill="currentColor"/>
+    <aside id="sidebar" class="sidebar">
+      <div>
+        <div class="brand-lockup" style="padding:4px 6px;">
+          <div class="duck-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 6a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.3.5 1.8H7.5A3.5 3.5 0 0 0 4 14.8C4 17.1 6.2 19 9 19h6.2c2.7 0 4.8-1.9 4.8-4.3 0-1.6-.9-3-2.3-3.7.2-.4.3-.9.3-1.5A3.5 3.5 0 0 0 14 6Z"/>
+              <path d="M17.5 9.2 20.5 9.8 17.8 11"/>
+              <circle cx="14.2" cy="8.8" r="0.8" fill="#09090b"/>
             </svg>
           </div>
-          <div class="brand-text">
-            <span class="brand-title">DuckGPT</span>
-            <span class="brand-series">Local Series 1.0</span>
+          <div>
+            <div class="brand-title">DuckGPT</div>
+            <div class="brand-sub">Local Series 1.0</div>
           </div>
         </div>
 
-        <button id="sidebarCollapseBtn" class="icon-btn" type="button" title="Toggle compact sidebar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>
-          </svg>
-        </button>
+        <div class="nav-group">
+          <div class="nav-label">Menu Utama</div>
+          <button class="nav-item" data-nav="chat" type="button">Chat Mode</button>
+          <button class="nav-item active" data-nav="workspace" type="button">Workspaces</button>
+          <button class="nav-item" data-nav="agents" type="button">Agents</button>
+          <button class="nav-item" data-nav="settings" type="button">Settings</button>
+        </div>
+
+        <div class="nav-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px 4px;">
+            <span class="nav-label" style="padding:0;">Workspace</span>
+            <button id="btnNewWorkspace" class="btn btn-secondary btn-sm" type="button">+ Baru</button>
+          </div>
+          <div id="workspaceList" style="display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
       </div>
 
-      <nav class="sidebar-nav">
-        <button class="nav-item active" type="button" data-route="home"><span class="nav-label">Home</span></button>
-        <button class="nav-item" type="button" data-route="new-conversation"><span class="nav-label">New Conversation</span></button>
-        <button class="nav-item" type="button" data-route="conversations"><span class="nav-label">Conversations</span></button>
-        <button class="nav-item" type="button" data-route="workspaces"><span class="nav-label">Workspaces</span></button>
-        <button class="nav-item" type="button" data-route="agents"><span class="nav-label">Agents</span></button>
-        <button class="nav-item" type="button" data-route="settings"><span class="nav-label">Settings</span></button>
-      </nav>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-header">
-          <span>Workspaces</span>
-          <button id="sidebarQuickCreateWsBtn" class="icon-btn icon-btn-xs" type="button" title="New Workspace">+</button>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div id="sidebarUser" style="font-size:13px;font-weight:650;">Operator</div>
+          <div style="font-size:11px;color:var(--text-muted);">EngineMaster v18</div>
         </div>
-        <div id="sidebarWorkspaceShortcuts" class="shortcut-list"></div>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="local-status-card">
-          <span class="status-dot local"></span>
-          <div class="status-copy">
-            <span class="status-title">Local Series</span>
-            <span id="sidebarEngineSub" class="status-sub">AtomicLocal 1.0 · Ready</span>
-          </div>
-        </div>
-
-        <div class="user-profile-row">
-          <div class="user-profile-left">
-            <div id="sidebarUserAvatar" class="user-avatar">A</div>
-            <div class="user-meta">
-              <span id="sidebarUserName" class="user-name">Local Operator</span>
-              <span id="sidebarUserEmail" class="user-role">Offline Session</span>
-            </div>
-          </div>
-          <button id="sidebarLogoutBtn" class="icon-btn" type="button" title="Keluar / Ganti Akun">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
+        <button id="btnLogout" class="btn btn-secondary btn-sm" type="button">Keluar</button>
       </div>
     </aside>
 
-    <div class="main-column">
+    <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button">☰</button>
-          <div class="topbar-breadcrumb">
-            <span id="topbarPageTitle" class="topbar-title">Home</span>
-            <span id="topbarContextBadge" class="badge hidden"></span>
-          </div>
+          <button id="btnToggleSidebar" class="icon-btn" type="button" aria-label="Toggle Sidebar">☰</button>
+          <strong id="topbarTitle" style="font-size:15px;">deng</strong>
+          <span id="topbarModeBadge" class="mode-pill">Workspace Mode</span>
         </div>
         <div class="topbar-right">
-          <span class="status-pill"><span class="status-dot local"></span><span id="topbarStatusText">AtomicLocal 1.0 · Active</span></span>
+          <div class="status-pill">
+            <span class="status-dot"></span>
+            <span id="activeEngineLabel">Codex 1.0 · Ready</span>
+          </div>
         </div>
       </header>
 
@@ -465,1124 +673,901 @@
     </div>
   </div>
 
-  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div id="modalCard" class="modal-card"></div>
-  </div>
+  <!-- MODAL OVERLAY -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- TOAST BANNER -->
   <div id="toastBanner" class="toast-banner hidden" role="status"></div>
 
   <!-- SATU PINTU ENGINE MASTER BOOTLOADER -->
-  <script src="engine/engine-master.js?v=16"></script>
+  <script src="engine/engine-master.js?v=18"></script>
 
   <script>
-    const DuckGPTDB = (() => {
-      'use strict';
-      const DB_NAME = 'DuckGPT_LocalSeries_1_0';
-      const DB_VERSION = 2;
-      let dbInstance = null;
-
-      function open() {
-        if (dbInstance) return Promise.resolve(dbInstance);
-        return new Promise((resolve, reject) => {
-          const request = indexedDB.open(DB_NAME, DB_VERSION);
-          request.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            ['settings', 'workspaces', 'conversations', 'agents'].forEach((s) => {
-              if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: s === 'settings' ? 'key' : 'id' });
-            });
-            if (!db.objectStoreNames.contains('directoryHandles')) db.createObjectStore('directoryHandles', { keyPath: 'workspaceId' });
-            if (!db.objectStoreNames.contains('accounts')) db.createObjectStore('accounts', { keyPath: 'email' });
-          };
-          request.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
-          request.onerror = () => reject(request.error);
-        });
-      }
-
-      async function getAll(storeName) {
-        const db = await open();
-        return new Promise((resolve, reject) => {
-          const req = db.transaction(storeName, 'readonly').objectStore(storeName).getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      async function getByKey(storeName, key) {
-        const db = await open();
-        return new Promise((resolve, reject) => {
-          const req = db.transaction(storeName, 'readonly').objectStore(storeName).get(key);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      async function put(storeName, value) {
-        const db = await open();
-        return new Promise((resolve, reject) => {
-          const req = db.transaction(storeName, 'readwrite').objectStore(storeName).put(value);
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      async function remove(storeName, key) {
-        const db = await open();
-        return new Promise((resolve, reject) => {
-          const req = db.transaction(storeName, 'readwrite').objectStore(storeName).delete(key);
-          req.onsuccess = () => resolve();
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      async function saveDirectoryHandle(workspaceId, handle) {
-        if (handle) await put('directoryHandles', { workspaceId, handle, savedAt: Date.now() });
-      }
-
-      async function getDirectoryHandle(workspaceId) {
-        const rec = await getByKey('directoryHandles', workspaceId);
-        return rec ? rec.handle : null;
-      }
-
-      return { open, getAll, getByKey, put, remove, saveDirectoryHandle, getDirectoryHandle };
-    })();
-
-    const DuckGPTUI = (() => {
-      'use strict';
-      let toastTimer = null;
-
-      function escapeHTML(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      }
-
-      function formatDate(ts) {
-        if (!ts) return '';
-        return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById('toastBanner');
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-      }
-
-      function openModal(html) {
-        document.getElementById('modalCard').innerHTML = html;
-        document.getElementById('modalOverlay').classList.remove('hidden');
-      }
-
-      function closeModal() {
-        document.getElementById('modalOverlay').classList.add('hidden');
-        document.getElementById('modalCard').innerHTML = '';
-      }
-
-      function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = true }) {
-        return new Promise((resolve) => {
-          openModal(`
-            <div><h3 class="card-title" style="margin-bottom:6px;">${escapeHTML(title)}</h3><p class="card-subtitle">${escapeHTML(message)}</p></div>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-secondary" id="mCancel">Batal</button>
-              <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="mConfirm">${escapeHTML(confirmLabel)}</button>
-            </div>
-          `);
-          document.getElementById('mCancel').onclick = () => { closeModal(); resolve(false); };
-          document.getElementById('mConfirm').onclick = () => { closeModal(); resolve(true); };
-        });
-      }
-
-      function renderThinkingSelector(selected, attr = 'data-thinking-level') {
-        return `<div class="segmented-control">${['Low', 'Medium', 'Hard', 'Extra']
-          .map((l) => `<button type="button" class="seg-option ${selected === l ? 'active' : ''}" ${attr}="${l}">${l}</button>`)
-          .join('')}</div>`;
-      }
-
-      function renderMessageBubbleHTML(msg, opName = 'Local Operator') {
-        const isUser = msg.role === 'user';
-        const hasHtmlDoc = !isUser && typeof msg.content === 'string' && msg.content.includes('<!DOCTYPE html>') && msg.content.includes('</html>');
-        return `
-          <div class="msg-item ${isUser ? 'user' : 'assistant'}">
-            <div class="msg-meta">
-              <span>${escapeHTML(isUser ? opName : msg.model || 'AtomicLocal 1.0')}</span>
-              <span>${formatDate(msg.timestamp)}</span>
-            </div>
-            <div class="msg-body">${escapeHTML(msg.content)}</div>
-            ${hasHtmlDoc ? `
-              <div class="msg-footer-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-run-html="${escapeHTML(msg.id)}">▶ Jalankan Kode</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-copy-html="${escapeHTML(msg.id)}">Salin Kode HTML</button>
-              </div>` : ''}
-          </div>
-        `;
-      }
-
-      return { escapeHTML, formatDate, showToast, openModal, closeModal, confirmDialog, renderThinkingSelector, renderMessageBubbleHTML };
-    })();
-
-    const DuckGPTExplorer = (() => {
-      'use strict';
-      const isSupported = () => typeof window.showDirectoryPicker === 'function';
-
-      async function pickWorkspaceDirectory() {
-        if (!isSupported()) throw new Error('Browser ini belum mendukung File System Access API.');
-        return await window.showDirectoryPicker({ id: 'duckgpt_ws', mode: 'readwrite' });
-      }
-
-      async function verifyPermission(handle, write = false) {
-        if (!handle) return false;
-        const mode = write ? 'readwrite' : 'read';
-        if ((await handle.queryPermission?.({ mode })) === 'granted') return true;
-        return (await handle.requestPermission?.({ mode })) === 'granted';
-      }
-
-      async function readDirectoryTree(rootHandle, expandedSet, parentPath = '', depth = 0) {
-        if (!rootHandle || depth > 4) return [];
-        const entries = [];
-        for await (const [name, handle] of rootHandle.entries()) {
-          const path = parentPath ? `${parentPath}/${name}` : name;
-          const node = { name, kind: handle.kind, path, handle, parentHandle: rootHandle, children: [] };
-          if (handle.kind === 'directory' && expandedSet.has(path)) {
-            node.children = await readDirectoryTree(handle, expandedSet, path, depth + 1);
-          }
-          entries.push(node);
-        }
-        return entries.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'directory' ? -1 : 1) : a.name.localeCompare(b.name)));
-      }
-
-      async function readFileContent(handle) {
-        const file = await handle.getFile();
-        return { name: file.name, text: await file.text() };
-      }
-
-      async function writeFileContent(handle, text) {
-        const w = await handle.createWritable();
-        await w.write(text);
-        await w.close();
-      }
-
-      return { isSupported, pickWorkspaceDirectory, verifyPermission, readDirectoryTree, readFileContent, writeFileContent };
-    })();
-
     (() => {
       'use strict';
-      const SESSION_KEY = 'duckgpt_active_session_v1';
 
+      /* ---------------- UI UTILITIES ---------------- */
+      const DuckGPTUI = window.DuckGPTUI || {
+        escapeHTML(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+        showToast(msg) {
+          const el = document.getElementById('toastBanner');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.remove('hidden');
+          clearTimeout(el._t);
+          el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+        },
+        openModal(html) {
+          const ov = document.getElementById('modalOverlay');
+          ov.innerHTML = html;
+          ov.classList.remove('hidden');
+          ov.onclick = (e) => {
+            if (e.target === ov) DuckGPTUI.closeModal();
+          };
+        },
+        closeModal() {
+          const ov = document.getElementById('modalOverlay');
+          ov.classList.add('hidden');
+          ov.innerHTML = '';
+        }
+      };
+      window.DuckGPTUI = DuckGPTUI;
+
+      /* ---------------- INDEXEDDB STORAGE ---------------- */
+      const DuckGPTDB = window.DuckGPTDB || (() => {
+        const DB_NAME = 'DuckGPT_LocalSeries_v18';
+        const STORES = ['users', 'workspaces', 'agents', 'messages', 'settings'];
+
+        function open() {
+          return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              STORES.forEach((s) => {
+                if (!db.objectStoreNames.contains(s)) {
+                  db.createObjectStore(s, { keyPath: 'id' });
+                }
+              });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+
+        async function getAll(store) {
+          const db = await open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readonly');
+            const req = tx.objectStore(store).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        }
+
+        async function put(store, item) {
+          const db = await open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readwrite');
+            tx.objectStore(store).put(item);
+            tx.oncomplete = () => resolve(item);
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+
+        async function remove(store, id) {
+          const db = await open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readwrite');
+            tx.objectStore(store).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+
+        return { getAll, put, remove };
+      })();
+      window.DuckGPTDB = DuckGPTDB;
+
+      /* ---------------- APP STATE ---------------- */
       const state = {
-        currentUser: null,
-        route: 'home',
-        activeChatId: null,
-        activeWorkspaceId: null,
-        activeWorkspaceTab: 'chat',
-        isGenerating: false,
-        settings: { theme: 'dark', defaultModel: 'AtomicLocal 1.0', defaultThinking: 'Medium', persistConversations: true },
-        conversations: [],
+        user: null,
+        view: 'workspace',
+        wsTab: 'chat',
+        chatModel: 'Codex 1.0',
+        wsModel: 'Multi-Agent Swarm',
         workspaces: [],
+        activeWorkspaceId: null,
         agents: [],
-        explorer: { handle: null, permissionGranted: false, tree: [], expandedPaths: new Set(), selectedFile: null }
+        messages: [],
+        localFiles: []
       };
 
-      const genId = (p) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const DEFAULT_AGENTS = [
+        {
+          id: 'agent_master',
+          name: 'DuckMaster',
+          role: 'master',
+          model: 'AtomicLocal 1.0',
+          instruction: 'Menganalisis permintaan operator, memecah sub-tugas, dan mengoordinasikan tim.'
+        },
+        {
+          id: 'agent_programming',
+          name: 'DuckCoder',
+          role: 'programming',
+          model: 'Codex 1.0',
+          instruction: 'Merakit kode HTML/CSS/JS, game Canvas 2D/3D, dan integrasi Firebase.'
+        },
+        {
+          id: 'agent_research',
+          name: 'DuckResearcher',
+          role: 'research',
+          model: 'AtomicLocal 1.0',
+          instruction: 'Mencari referensi internet, mengecek memori workspace, & perhitungan logika.'
+        },
+        {
+          id: 'agent_interactor',
+          name: 'DuckInteractor',
+          role: 'interactor',
+          model: 'AtomicLocal 1.0',
+          instruction: 'Menyampaikan hasil kerja tim ke operator dengan jelas dan natural.'
+        }
+      ];
 
+      function getActiveWorkspace() {
+        return state.workspaces.find((w) => w.id === state.activeWorkspaceId) || state.workspaces[0] || null;
+      }
+
+      /* ---------------- ENGINE RESOLVER ---------------- */
       function resolveEngine(modelName) {
+        if (modelName === 'Codex 1.0') {
+          if (typeof CodexEngine !== 'undefined') return CodexEngine;
+          return typeof AtomicLocalEngine !== 'undefined' ? AtomicLocalEngine : ModuleLocalEngine;
+        }
         if (modelName === 'AtomicLocal 1.0' && typeof AtomicLocalEngine !== 'undefined') {
           return AtomicLocalEngine;
         }
-        return ModuleLocalEngine;
-      }
-
-      function updateActiveModelBadges(label) {
-        const text = label || 'AtomicLocal 1.0';
-        const topStatus = document.getElementById('topbarStatusText');
-        const sideStatus = document.getElementById('sidebarEngineSub');
-        if (topStatus) topStatus.textContent = `${text} · Active`;
-        if (sideStatus) sideStatus.textContent = `${text} · Ready`;
-      }
-
-      async function completeSignIn(acc) {
-        state.currentUser = { name: acc.name, email: acc.email, provider: acc.provider || 'Email' };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(state.currentUser));
-        if (typeof MLMemory !== 'undefined' && acc.name) {
-          await MLMemory.learnFact(`nama user adalah ${acc.name}`, 'global').catch(() => {});
+        if (typeof ModuleLocalEngine !== 'undefined') {
+          return ModuleLocalEngine;
         }
-        document.getElementById('sidebarUserAvatar').textContent = (acc.name || 'U').charAt(0).toUpperCase();
-        document.getElementById('sidebarUserName').textContent = acc.name;
-        document.getElementById('sidebarUserEmail').textContent = `${state.currentUser.provider} · ${acc.email}`;
-        document.getElementById('authScreen').classList.add('hidden');
-        DuckGPTUI.showToast(`Selamat datang, ${acc.name}!`);
-        navigate('home');
+        return null;
       }
 
-      function setupAuth() {
-        const tabLogin = document.getElementById('tabLoginMode');
-        const tabReg = document.getElementById('tabRegisterMode');
-        const loginForm = document.getElementById('emailLoginForm');
-        const regForm = document.getElementById('emailRegisterForm');
-
-        tabLogin.onclick = () => {
-          tabLogin.classList.add('active'); tabReg.classList.remove('active');
-          loginForm.classList.remove('hidden'); regForm.classList.add('hidden');
-        };
-        tabReg.onclick = () => {
-          tabReg.classList.add('active'); tabLogin.classList.remove('active');
-          regForm.classList.remove('hidden'); loginForm.classList.add('hidden');
-        };
-
-        loginForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const err = document.getElementById('loginErrorText');
-          err.textContent = '';
-          const email = document.getElementById('loginEmailInput').value.trim().toLowerCase();
-          const password = document.getElementById('loginPasswordInput').value;
-          const acc = await DuckGPTDB.getByKey('accounts', email);
-          if (!acc) { err.textContent = 'Akun belum terdaftar. Klik tab Buat Akun dulu.'; return; }
-          if (acc.password !== password) { err.textContent = 'Kata sandi salah.'; return; }
-          await completeSignIn(acc);
-        };
-
-        regForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const err = document.getElementById('registerErrorText');
-          err.textContent = '';
-          const name = document.getElementById('regNameInput').value.trim();
-          const email = document.getElementById('regEmailInput').value.trim().toLowerCase();
-          const password = document.getElementById('regPasswordInput').value;
-          if (name.length < 2) { err.textContent = 'Nama minimal 2 karakter.'; return; }
-          if (password.length < 4) { err.textContent = 'Kata sandi minimal 4 karakter.'; return; }
-          if (await DuckGPTDB.getByKey('accounts', email)) { err.textContent = 'Email sudah terdaftar.'; return; }
-          const acc = { email, name, password, provider: 'Email', createdAt: Date.now() };
-          await DuckGPTDB.put('accounts', acc);
-          await completeSignIn(acc);
-        };
-
-        document.getElementById('authGoogleBtn').onclick = () => {
-          DuckGPTUI.openModal(`
-            <div><h3 class="card-title">Masuk dengan Google</h3><p class="card-subtitle" style="margin-top:4px;">Masukkan nama dan alamat Gmail akunmu.</p></div>
-            <div class="form-group"><label class="form-label">Nama Tampilan</label><input id="gName" class="input" placeholder="Contoh: Azka" /></div>
-            <div class="form-group"><label class="form-label">Alamat Gmail</label><input id="gEmail" class="input" type="email" placeholder="azka@gmail.com" /></div>
-            <div id="gErr" class="form-hint" style="color:var(--danger);"></div>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-secondary" id="gCancel">Batal</button>
-              <button type="button" class="btn btn-primary" id="gOk">Lanjutkan</button>
-            </div>
-          `);
-          document.getElementById('gCancel').onclick = () => DuckGPTUI.closeModal();
-          document.getElementById('gOk').onclick = async () => {
-            const name = document.getElementById('gName').value.trim();
-            const email = document.getElementById('gEmail').value.trim().toLowerCase();
-            if (!name || !email.includes('@')) { document.getElementById('gErr').textContent = 'Isi nama dan Gmail dengan benar.'; return; }
-            const acc = { email, name, password: '', provider: 'Google', createdAt: Date.now() };
-            await DuckGPTDB.put('accounts', acc);
-            DuckGPTUI.closeModal();
-            await completeSignIn(acc);
-          };
-        };
-
-        document.getElementById('sidebarLogoutBtn').onclick = async () => {
-          const ok = await DuckGPTUI.confirmDialog({ title: 'Keluar Akun', message: 'Kembali ke halaman login?', confirmLabel: 'Keluar', danger: false });
-          if (!ok) return;
-          localStorage.removeItem(SESSION_KEY);
-          state.currentUser = null;
-          document.getElementById('authScreen').classList.remove('hidden');
-        };
+      function updateStatusBadge(label) {
+        const el = document.getElementById('activeEngineLabel');
+        if (el) el.textContent = label;
       }
 
-      async function init() {
-        await DuckGPTDB.open();
-        const savedSettings = await DuckGPTDB.getByKey('settings', 'app_settings');
-        if (savedSettings?.value) state.settings = { ...state.settings, ...savedSettings.value };
-        state.conversations = await DuckGPTDB.getAll('conversations');
-        state.workspaces = await DuckGPTDB.getAll('workspaces');
-        state.agents = await DuckGPTDB.getAll('agents');
-
-        document.documentElement.setAttribute('data-theme', state.settings.theme);
-        setupAuth();
-        bindGlobalEvents();
-        renderSidebarShortcuts();
-
-        const rawSession = localStorage.getItem(SESSION_KEY);
-        if (rawSession) {
-          const parsed = JSON.parse(rawSession);
-          if (parsed?.email) { await completeSignIn(parsed); return; }
+      /* ---------------- CODE EXTRACTION & DUCKRUNNER ---------------- */
+      function extractHtmlArtifact(text) {
+        const raw = String(text || '');
+        const fenced = raw.match(/```(?:html|xml)?\s*([\s\S]*?)```/i);
+        if (fenced && /<(?:!DOCTYPE|html|div|canvas|script|style)\b/i.test(fenced[1])) {
+          return fenced[1].trim();
         }
-        document.getElementById('authScreen').classList.remove('hidden');
+        const docIdx = raw.indexOf('<!DOCTYPE html>');
+        if (docIdx !== -1) {
+          const endIdx = raw.lastIndexOf('</html>');
+          return endIdx !== -1 ? raw.slice(docIdx, endIdx + 7) : raw.slice(docIdx);
+        }
+        return null;
       }
 
-      function renderSidebarShortcuts() {
-        const el = document.getElementById('sidebarWorkspaceShortcuts');
-        if (state.workspaces.length === 0) {
-          el.innerHTML = `<div class="shortcut-empty">No workspaces created</div>`;
+      function runInDuckRunner(code, title = 'DuckRunner Live Preview') {
+        if (typeof DuckRunner !== 'undefined' && typeof DuckRunner.open === 'function') {
+          DuckRunner.open(code, title);
           return;
         }
-        el.innerHTML = state.workspaces
-          .map((w) => `<button type="button" class="shortcut-item ${state.activeWorkspaceId === w.id && state.route === 'workspace-view' ? 'active' : ''}" data-open-ws="${w.id}"><span class="shortcut-name">${DuckGPTUI.escapeHTML(w.name)}</span></button>`)
-          .join('');
-      }
-
-      function navigate(route, params = {}) {
-        state.route = route;
-        if (params.chatId !== undefined) state.activeChatId = params.chatId;
-        if (params.workspaceId !== undefined) state.activeWorkspaceId = params.workspaceId;
-
-        document.getElementById('mainSidebar').classList.remove('mobile-open');
-        document.getElementById('sidebarBackdrop').classList.add('hidden');
-        document.querySelectorAll('.nav-item[data-route]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-route') === route));
-        renderSidebarShortcuts();
-
-        const container = document.getElementById('pageContainer');
-        const titleEl = document.getElementById('topbarPageTitle');
-        const badgeEl = document.getElementById('topbarContextBadge');
-        container.classList.remove('no-padding');
-        badgeEl.classList.add('hidden');
-
-        if (route === 'home') { titleEl.textContent = 'Home'; renderHome(container); }
-        else if (route === 'new-conversation') { titleEl.textContent = 'New Conversation'; renderNewConv(container); }
-        else if (route === 'conversations') { titleEl.textContent = 'Conversations'; renderConvList(container); }
-        else if (route === 'chat') {
-          container.classList.add('no-padding');
-          const c = state.conversations.find((x) => x.id === state.activeChatId);
-          titleEl.textContent = c ? c.title : 'Chat Mode';
-          badgeEl.textContent = 'Chat Mode'; badgeEl.classList.remove('hidden');
-          renderChat(container);
-        }
-        else if (route === 'workspaces') { titleEl.textContent = 'Workspaces'; renderWorkspaces(container); }
-        else if (route === 'workspace-view') {
-          container.classList.add('no-padding');
-          const ws = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
-          titleEl.textContent = ws ? ws.name : 'Workspace';
-          badgeEl.textContent = 'Workspace Mode'; badgeEl.classList.remove('hidden');
-          renderWorkspaceView(container);
-        }
-        else if (route === 'agents') { titleEl.textContent = 'Agents'; renderAgents(container); }
-        else if (route === 'settings') { titleEl.textContent = 'Settings'; renderSettings(container); }
-      }
-
-      function renderHome(container) {
-        const userName = state.currentUser ? state.currentUser.name : 'Operator';
-        container.innerHTML = `
-          <div class="page-inner">
-            <section class="hero-banner">
-              <div>
-                <span class="badge badge-standard" style="margin-bottom:10px;">Local Series 1.0 · Multi-Agent & DuckRunner</span>
-                <h1 class="hero-heading">Halo, ${DuckGPTUI.escapeHTML(userName)}.</h1>
-                <p class="card-subtitle" style="margin-top:6px;">
-                  Kelola tim agen (<strong>Master</strong>, <strong>Programming</strong>, <strong>Research</strong>, & <strong>Interactor</strong>) untuk berkolaborasi di dalam Workspace, atau jalankan aplikasi langsung dengan <strong>DuckRunner</strong>.
-                </p>
-              </div>
-              <div class="mode-choice-grid">
-                <button type="button" class="mode-card" id="btnStartChat">
-                  <div><h2 class="card-title">Chat Mode</h2><p class="card-subtitle" style="margin-top:4px;">Percakapan langsung dengan AtomicLocal 1.0 atau ModuleLocal 1.0.</p></div>
-                </button>
-                <button type="button" class="mode-card" id="btnStartWs">
-                  <div><h2 class="card-title">Workspace Mode</h2><p class="card-subtitle" style="margin-top:4px;">Gunakan tim Multi-Agent (Master, Programming, Research, Interactor) di proyekmu.</p></div>
-                </button>
-              </div>
-            </section>
-          </div>
-        `;
-        document.getElementById('btnStartChat').onclick = () => startNewChat();
-        document.getElementById('btnStartWs').onclick = () => openCreateWorkspaceModal();
-      }
-
-      function renderNewConv(container) {
-        container.innerHTML = `
-          <div class="page-inner" style="max-width:820px;">
-            <div class="mode-choice-grid">
-              <button type="button" class="mode-card" id="ncChat"><h3 class="card-title">Chat Mode</h3><p class="card-subtitle">Mulai obrolan baru tanpa folder.</p></button>
-              <button type="button" class="mode-card" id="ncWs"><h3 class="card-title">Workspace Mode</h3><p class="card-subtitle">Buat workspace dengan tim Multi-Agent.</p></button>
-            </div>
-          </div>
-        `;
-        document.getElementById('ncChat').onclick = () => startNewChat();
-        document.getElementById('ncWs').onclick = () => openCreateWorkspaceModal();
-      }
-
-      async function startNewChat() {
-        const chat = {
-          id: genId('chat'),
-          title: 'New Conversation',
-          model: state.settings.defaultModel || 'AtomicLocal 1.0',
-          thinkingLevel: state.settings.defaultThinking,
-          messages: [],
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        };
-        state.conversations.unshift(chat);
-        await DuckGPTDB.put('conversations', chat);
-        navigate('chat', { chatId: chat.id });
-      }
-
-      function renderConvList(container) {
-        container.innerHTML = `
-          <div class="page-inner">
-            <div class="card">
-              <div class="card-header"><h2 class="card-title">Conversations</h2><button type="button" class="btn btn-primary btn-sm" id="clNew">+ New Chat</button></div>
-              ${state.conversations.length === 0 ? '<p class="form-hint">Belum ada percakapan.</p>' : state.conversations.map((c) => `
-                <div class="list-row">
-                  <div><strong>${DuckGPTUI.escapeHTML(c.title)}</strong><div class="form-hint">${c.messages.length} pesan · ${DuckGPTUI.escapeHTML(c.model || 'AtomicLocal 1.0')}</div></div>
-                  <div class="row">
-                    <button type="button" class="btn btn-secondary btn-sm" data-open-chat="${c.id}">Buka</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-chat="${c.id}">Hapus</button>
-                  </div>
-                </div>`).join('')}
-            </div>
-          </div>
-        `;
-        document.getElementById('clNew').onclick = () => startNewChat();
-        container.querySelectorAll('[data-del-chat]').forEach((b) => {
-          b.onclick = async () => {
-            const id = b.getAttribute('data-del-chat');
-            state.conversations = state.conversations.filter((x) => x.id !== id);
-            await DuckGPTDB.remove('conversations', id);
-            renderConvList(container);
-          };
-        });
-      }
-
-      function renderChat(container) {
-        const chat = state.conversations.find((c) => c.id === state.activeChatId);
-        if (!chat) { startNewChat(); return; }
-        const opName = state.currentUser ? state.currentUser.name : 'Local Operator';
-        const activeModel = chat.model || 'AtomicLocal 1.0';
-        updateActiveModelBadges(activeModel);
-
-        container.innerHTML = `
-          <div class="chat-shell">
-            <div class="chat-config-bar">
-              <div class="chat-config-controls">
-                <select id="chatModelSelect" class="select" style="width:auto;padding:5px 10px;font-weight:600;" aria-label="Pilih Model AI">
-                  <option value="AtomicLocal 1.0" ${activeModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
-                  <option value="ModuleLocal 1.0" ${activeModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
-                </select>
-                <div style="min-width:240px;">${DuckGPTUI.renderThinkingSelector(chat.thinkingLevel, 'data-chat-thinking')}</div>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="chatNewBtn">+ New Chat</button>
-            </div>
-            <div id="chatThread" class="chat-thread">
-              ${chat.messages.length === 0
-                ? `<div class="chat-empty-state"><h3 class="card-title">${DuckGPTUI.escapeHTML(activeModel)} Siap</h3><p class="card-subtitle">Minta buatkan aplikasi web atau mini game lalu klik <strong>▶ Jalankan Kode</strong> untuk langsung mencobanya di dalam DuckGPT.</p></div>`
-                : chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
-            </div>
-            <div class="chat-composer">
-              <div class="composer-inner">
-                <textarea id="chatInput" class="composer-textarea" rows="1" placeholder="Tulis perintah atau pertanyaan..."></textarea>
-                <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm">Kirim</button>
-              </div>
-            </div>
-          </div>
-        `;
-
-        const thread = document.getElementById('chatThread');
-        thread.scrollTop = thread.scrollHeight;
-
-        document.getElementById('chatModelSelect').onchange = async (e) => {
-          const chosen = e.target.value;
-          chat.model = chosen;
-          await DuckGPTDB.put('conversations', chat);
-          updateActiveModelBadges(chosen);
-          renderChat(container);
-        };
-
-        container.querySelectorAll('[data-chat-thinking]').forEach((b) => {
-          b.onclick = async () => {
-            chat.thinkingLevel = b.getAttribute('data-chat-thinking');
-            await DuckGPTDB.put('conversations', chat);
-            renderChat(container);
-          };
-        });
-
-        document.getElementById('chatNewBtn').onclick = () => startNewChat();
-        const input = document.getElementById('chatInput');
-        const sendBtn = document.getElementById('chatSendBtn');
-
-        const handleSend = async () => {
-          const text = input.value.trim();
-          if (!text || state.isGenerating) return;
-          state.isGenerating = true;
-          sendBtn.disabled = true;
-          input.value = '';
-
-          const currentModelName = chat.model || 'AtomicLocal 1.0';
-          const engine = resolveEngine(currentModelName);
-
-          if (chat.messages.length === 0) chat.title = text.slice(0, 42);
-          chat.messages.push({ id: genId('m'), role: 'user', content: text, timestamp: Date.now() });
-
-          const aiMsg = { id: genId('m'), role: 'assistant', model: engine.MODEL_ID || currentModelName, content: '...', timestamp: Date.now() };
-          chat.messages.push(aiMsg);
-          thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-          thread.scrollTop = thread.scrollHeight;
-
-          const bodyNodes = thread.querySelectorAll('.msg-body');
-          const liveNode = bodyNodes[bodyNodes.length - 1];
-
-          try {
-            await engine.streamGenerate(
-              text,
-              { thinkingLevel: chat.thinkingLevel, history: chat.messages.slice(0, -1) },
-              {
-                onToken: (partial) => {
-                  aiMsg.content = partial;
-                  if (liveNode) liveNode.textContent = partial;
-                  thread.scrollTop = thread.scrollHeight;
-                },
-                onComplete: async (res) => {
-                  aiMsg.content = res.answer;
-                  aiMsg.model = res.model || aiMsg.model;
-                  chat.updatedAt = Date.now();
-                  await DuckGPTDB.put('conversations', chat);
-                  thread.innerHTML = chat.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-                  thread.scrollTop = thread.scrollHeight;
-                }
-              }
-            );
-          } catch (err) {
-            console.error('Engine Stream Error:', err);
-            aiMsg.content = `[Error Engine]: ${err.message}`;
-            if (liveNode) liveNode.textContent = aiMsg.content;
-          } finally {
-            state.isGenerating = false;
-            sendBtn.disabled = false;
-            input.focus();
-          }
-        };
-
-        sendBtn.onclick = handleSend;
-        input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } };
-      }
-
-      /* Workspaces & Multi-Agent Swarm */
-      function openCreateWorkspaceModal() {
         DuckGPTUI.openModal(`
-          <div><h3 class="card-title">Buat Workspace Baru</h3><p class="card-subtitle" style="margin-top:4px;">Lingkungan proyek dengan tim Multi-Agent (Master, Programming, Research, Interactor).</p></div>
-          <div class="form-group"><label class="form-label">Nama Workspace</label><input id="wsNameInp" class="input" placeholder="Contoh: Proyek Game Bebek" /></div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="wsCancel">Batal</button>
-            <button type="button" class="btn btn-primary" id="wsCreate">Buat</button>
+          <div class="modal-card runner-modal">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong>▶ ${DuckGPTUI.escapeHTML(title)}</strong>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="DuckGPTUI.closeModal()">Tutup</button>
+            </div>
+            <iframe id="duckRunnerIframe" class="runner-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
           </div>
         `);
-        document.getElementById('wsCancel').onclick = () => DuckGPTUI.closeModal();
-        document.getElementById('wsCreate').onclick = async () => {
-          const name = document.getElementById('wsNameInp').value.trim();
-          if (!name) return;
-          const ws = {
-            id: genId('ws'),
-            name,
-            agentMode: 'swarm', // 'swarm' | 'single'
-            model: state.settings.defaultModel || 'AtomicLocal 1.0',
-            messages: [],
-            firebase: { apiKey: '', databaseURL: '' },
-            createdAt: Date.now(),
-            updatedAt: Date.now()
-          };
-          state.workspaces.unshift(ws);
-          await DuckGPTDB.put('workspaces', ws);
-          DuckGPTUI.closeModal();
-          navigate('workspace-view', { workspaceId: ws.id });
-        };
+        const frame = document.getElementById('duckRunnerIframe');
+        if (frame) frame.srcdoc = code;
       }
 
-      function renderWorkspaces(container) {
-        container.innerHTML = `
-          <div class="page-inner">
-            <div class="card">
-              <div class="card-header"><h2 class="card-title">Workspaces</h2><button type="button" class="btn btn-primary btn-sm" id="wsNewBtn">+ Workspace Baru</button></div>
-              ${state.workspaces.length === 0 ? '<p class="form-hint">Belum ada workspace.</p>' : state.workspaces.map((w) => `
-                <div class="list-row">
-                  <div>
-                    <strong>${DuckGPTUI.escapeHTML(w.name)}</strong>
-                    <div class="form-hint">${w.agentMode === 'single' ? `Single Engine (${w.model})` : 'Multi-Agent Swarm (Master · Programming · Research · Interactor)'} · ${w.firebase?.apiKey ? 'Firebase Terhubung' : 'Lokal'}</div>
-                  </div>
-                  <div class="row">
-                    <button type="button" class="btn btn-secondary btn-sm" data-open-ws="${w.id}">Buka</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-ws="${w.id}">Hapus</button>
-                  </div>
-                </div>`).join('')}
-            </div>
-          </div>
-        `;
-        document.getElementById('wsNewBtn').onclick = () => openCreateWorkspaceModal();
-        container.querySelectorAll('[data-del-ws]').forEach((b) => {
-          b.onclick = async () => {
-            const id = b.getAttribute('data-del-ws');
-            state.workspaces = state.workspaces.filter((x) => x.id !== id);
-            await DuckGPTDB.remove('workspaces', id);
-            renderSidebarShortcuts();
-            renderWorkspaces(container);
+      /* ---------------- RENDER SIDEBAR WORKSPACES ---------------- */
+      function renderWorkspaceSidebar() {
+        const listEl = document.getElementById('workspaceList');
+        if (!listEl) return;
+        listEl.innerHTML = state.workspaces.map((ws) => {
+          const isActive = state.view === 'workspace' && ws.id === state.activeWorkspaceId;
+          return `
+            <button class="nav-item ${isActive ? 'active' : ''}" data-ws-id="${DuckGPTUI.escapeHTML(ws.id)}" type="button">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${DuckGPTUI.escapeHTML(ws.name)}</span>
+              <span class="badge">${ws.firebase?.databaseURL ? 'FB' : 'Local'}</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-ws-id]').forEach((btn) => {
+          btn.onclick = () => {
+            state.activeWorkspaceId = btn.getAttribute('data-ws-id');
+            state.view = 'workspace';
+            state.wsTab = 'chat';
+            renderApp();
           };
         });
       }
 
-      async function renderWorkspaceView(container) {
-        const ws = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
-        if (!ws) { navigate('workspaces'); return; }
-        if (!ws.firebase) ws.firebase = { apiKey: '', databaseURL: '' };
-        if (!ws.agentMode) ws.agentMode = 'swarm';
+      /* ---------------- RENDER MESSAGES ---------------- */
+      function renderMessagesList(msgs, emptyTitle, emptySubtitle) {
+        if (!msgs.length) {
+          return `
+            <div class="empty-box">
+              <strong style="font-size:15px;">${DuckGPTUI.escapeHTML(emptyTitle)}</strong>
+              <p class="form-hint" style="margin-top:6px;">${DuckGPTUI.escapeHTML(emptySubtitle)}</p>
+            </div>
+          `;
+        }
 
-        const team = typeof AgentSwarm !== 'undefined' ? AgentSwarm.resolveTeam(state.agents) : null;
-        updateActiveModelBadges(ws.agentMode === 'swarm' ? 'Multi-Agent Swarm' : (ws.model || 'AtomicLocal 1.0'));
+        return msgs.map((m, idx) => {
+          const isUser = m.role === 'user';
+          const htmlCode = !isUser ? extractHtmlArtifact(m.content) : null;
+          const cleanText = htmlCode
+            ? m.content.replace(htmlCode, '').replace(/```(?:html)?\s*```/gi, '').trim()
+            : m.content;
 
+          return `
+            <div class="msg ${isUser ? 'user' : 'assistant'}">
+              <div class="msg-meta">
+                <strong>${isUser ? DuckGPTUI.escapeHTML(state.user?.name || 'Operator') : DuckGPTUI.escapeHTML(m.model || 'DuckGPT')}</strong>
+                <span>${new Date(m.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
+              <div class="msg-body">${DuckGPTUI.escapeHTML(cleanText)}</div>
+              ${htmlCode ? `
+                <div class="code-preview-block">
+                  <div class="code-preview-bar">
+                    <span>HTML5 / JS Artifact Siap Dijalankan</span>
+                    <button class="btn btn-sm" type="button" data-run-idx="${idx}">▶ Jalankan Kode</button>
+                  </div>
+                  <pre class="code-preview-pre">${DuckGPTUI.escapeHTML(htmlCode.slice(0, 1400))}${htmlCode.length > 1400 ? '\n... (kode lengkap siap dijalankan)' : ''}</pre>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------------- RENDER VIEWS ---------------- */
+      function renderChatView(container) {
+        document.getElementById('topbarTitle').textContent = 'Chat Mode';
+        document.getElementById('topbarModeBadge').textContent = state.chatModel;
+        updateStatusBadge(`${state.chatModel} · Active`);
+
+        const chatMsgs = state.messages.filter((m) => m.channel === 'chat');
+
+        container.style.padding = '0';
         container.innerHTML = `
-          <div class="workspace-layout">
-            <div class="ws-header">
-              <div class="row">
-                <strong>${DuckGPTUI.escapeHTML(ws.name)}</strong>
-                <span class="badge">${ws.firebase.apiKey ? 'Firebase Connected' : 'Local Workspace'}</span>
-              </div>
-              <div class="row">
-                <select id="wsModeSelect" class="select" style="width:auto;padding:5px 10px;font-weight:600;">
-                  <option value="swarm" ${ws.agentMode === 'swarm' ? 'selected' : ''}>Multi-Agent Swarm (4 Peran)</option>
-                  <option value="single" ${ws.agentMode === 'single' ? 'selected' : ''}>Single Model (${ws.model || 'AtomicLocal 1.0'})</option>
-                </select>
-                <button type="button" class="btn btn-secondary btn-sm" id="wsManageAgentsBtn">Atur Agen</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="wsPickFolderBtn">Pilih Folder Lokal</button>
-              </div>
+          <div class="ws-subbar">
+            <div class="row">
+              <strong>Direct Engine Chat</strong>
+              <span class="badge">Personal & Coding</span>
             </div>
-            <div class="ws-tabs">
-              <button type="button" class="ws-tab-btn ${state.activeWorkspaceTab === 'chat' ? 'active' : ''}" data-ws-tab="chat">Workspace Chat</button>
-              <button type="button" class="ws-tab-btn ${state.activeWorkspaceTab === 'firebase' ? 'active' : ''}" data-ws-tab="firebase">Firebase</button>
-              <button type="button" class="ws-tab-btn ${state.activeWorkspaceTab === 'explorer' ? 'active' : ''}" data-ws-tab="explorer">File Explorer</button>
+            <div class="row">
+              <select id="chatModelSelect" class="select" style="width:auto;padding:6px 10px;font-size:12.5px;">
+                <option value="Codex 1.0" ${state.chatModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Programming)</option>
+                <option value="AtomicLocal 1.0" ${state.chatModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                <option value="ModuleLocal 1.0" ${state.chatModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+              </select>
             </div>
-            <div id="wsBody" class="ws-body"></div>
+          </div>
+          <div id="chatScroll" class="chat-scroll">
+            ${renderMessagesList(
+              chatMsgs,
+              'Mulai Percakapan di Chat Mode',
+              'Pilih Codex 1.0 untuk bikin game/aplikasi instan, atau AtomicLocal 1.0 untuk riset & logika.'
+            )}
+          </div>
+          <div class="composer-wrap">
+            <form id="chatForm" class="composer-box">
+              <input id="chatInput" placeholder="Tulis pesan atau minta buatkan aplikasi/game..." autocomplete="off" />
+              <button class="btn" type="submit">Kirim</button>
+            </form>
           </div>
         `;
 
-        document.getElementById('wsModeSelect').onchange = async (e) => {
-          ws.agentMode = e.target.value;
-          await DuckGPTDB.put('workspaces', ws);
-          renderWorkspaceView(container);
+        const scrollEl = document.getElementById('chatScroll');
+        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+
+        document.getElementById('chatModelSelect').onchange = (e) => {
+          state.chatModel = e.target.value;
+          renderChatView(container);
         };
 
-        document.getElementById('wsManageAgentsBtn').onclick = () => navigate('agents');
-
-        container.querySelectorAll('[data-ws-tab]').forEach((b) => {
-          b.onclick = () => { state.activeWorkspaceTab = b.getAttribute('data-ws-tab'); renderWorkspaceView(container); };
+        container.querySelectorAll('[data-run-idx]').forEach((btn) => {
+          btn.onclick = () => {
+            const msg = chatMsgs[Number(btn.getAttribute('data-run-idx'))];
+            const code = extractHtmlArtifact(msg?.content);
+            if (code) runInDuckRunner(code, `${msg.model || 'Codex 1.0'} Preview`);
+          };
         });
 
-        document.getElementById('wsPickFolderBtn').onclick = async () => {
-          try {
-            const h = await DuckGPTExplorer.pickWorkspaceDirectory();
-            state.explorer.handle = h;
-            state.explorer.permissionGranted = true;
-            await DuckGPTDB.saveDirectoryHandle(ws.id, h);
-            DuckGPTUI.showToast(`Folder "${h.name}" terhubung!`);
-            renderWorkspaceView(container);
-          } catch (e) { DuckGPTUI.showToast(e.message); }
+        document.getElementById('chatForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('chatInput');
+          const prompt = inp.value.trim();
+          if (!prompt) return;
+          inp.value = '';
+          await sendMessage('chat', prompt, state.chatModel, null);
+        };
+      }
+
+      function renderWorkspaceView(container) {
+        const ws = getActiveWorkspace();
+        if (!ws) return;
+
+        document.getElementById('topbarTitle').textContent = ws.name;
+        document.getElementById('topbarModeBadge').textContent = 'Workspace Mode';
+        updateStatusBadge(`${state.wsModel} · Active`);
+
+        const wsMsgs = state.messages.filter((m) => m.channel === `ws_${ws.id}`);
+
+        container.style.padding = '0';
+        container.innerHTML = `
+          <div class="ws-subbar">
+            <div class="row">
+              <strong style="font-size:15px;">${DuckGPTUI.escapeHTML(ws.name)}</strong>
+              <span class="badge">${ws.firebase?.databaseURL ? 'Firebase Connected' : 'Local Workspace'}</span>
+            </div>
+            <div class="row">
+              <select id="wsModelSelect" class="select" style="width:auto;padding:6px 10px;font-size:12.5px;font-weight:600;">
+                <option value="Multi-Agent Swarm" ${state.wsModel === 'Multi-Agent Swarm' ? 'selected' : ''}>Multi-Agent Swarm (Tim Agen)</option>
+                <option value="Codex 1.0" ${state.wsModel === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Programming)</option>
+                <option value="AtomicLocal 1.0" ${state.wsModel === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                <option value="ModuleLocal 1.0" ${state.wsModel === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+              </select>
+              <button id="btnPickFolder" class="btn btn-secondary btn-sm" type="button">Pilih Folder Lokal</button>
+            </div>
+          </div>
+
+          <div class="ws-tabs">
+            <button class="ws-tab ${state.wsTab === 'chat' ? 'active' : ''}" data-ws-tab="chat" type="button">Workspace Chat</button>
+            <button class="ws-tab ${state.wsTab === 'firebase' ? 'active' : ''}" data-ws-tab="firebase" type="button">Firebase</button>
+            <button class="ws-tab ${state.wsTab === 'files' ? 'active' : ''}" data-ws-tab="files" type="button">File Explorer</button>
+          </div>
+
+          <div id="wsBody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;"></div>
+        `;
+
+        document.getElementById('wsModelSelect').onchange = (e) => {
+          state.wsModel = e.target.value;
+          updateStatusBadge(`${state.wsModel} · Active`);
         };
 
-        const body = document.getElementById('wsBody');
-        if (state.activeWorkspaceTab === 'firebase') {
-          body.innerHTML = `
-            <div class="page-container">
-              <div class="page-inner" style="max-width:640px;">
-                <div class="card">
-                  <h3 class="card-title" style="margin-bottom:6px;">Hubungkan Project ke Firebase</h3>
-                  <p class="card-subtitle" style="margin-bottom:16px;">Agen Research & Programming dapat membaca konfigurasi Firebase workspace ini.</p>
-                  <div class="form-group" style="gap:12px;">
-                    <div><label class="form-label">Firebase API Key</label><input id="fbApiKeyInp" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase.apiKey)}" placeholder="AIzaSy..." /></div>
-                    <div><label class="form-label">Database URL</label><input id="fbDbUrlInp" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase.databaseURL)}" placeholder="https://nama-project-default-rtdb.firebaseio.com" /></div>
-                    <div class="row">
-                      <button type="button" class="btn btn-primary" id="fbSaveBtn">Hubungkan Firebase</button>
-                      ${ws.firebase.apiKey ? '<button type="button" class="btn btn-danger" id="fbDisconnectBtn">Putuskan</button>' : ''}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-          document.getElementById('fbSaveBtn').onclick = async () => {
-            ws.firebase.apiKey = document.getElementById('fbApiKeyInp').value.trim();
-            ws.firebase.databaseURL = document.getElementById('fbDbUrlInp').value.trim();
-            await DuckGPTDB.put('workspaces', ws);
-            DuckGPTUI.showToast('Konfigurasi Firebase disimpan ke workspace!');
-            renderWorkspaceView(container);
-          };
-          const discBtn = document.getElementById('fbDisconnectBtn');
-          if (discBtn) discBtn.onclick = async () => {
-            ws.firebase = { apiKey: '', databaseURL: '' };
-            await DuckGPTDB.put('workspaces', ws);
-            renderWorkspaceView(container);
-          };
-        } else if (state.activeWorkspaceTab === 'explorer') {
-          const handle = state.explorer.handle || (await DuckGPTDB.getDirectoryHandle(ws.id));
-          if (!handle) {
-            body.innerHTML = `<div class="page-container"><div class="card"><p class="card-subtitle">Klik tombol <strong>Pilih Folder Lokal</strong> di kanan atas untuk membuka file proyek dari perangkatmu.</p></div></div>`;
-          } else {
-            const tree = await DuckGPTExplorer.readDirectoryTree(handle, state.explorer.expandedPaths);
-            body.innerHTML = `
-              <div class="explorer-split">
-                <div class="explorer-sidebar"><div class="explorer-tree">${tree.map((n) => `<div class="tree-node-row" data-file-path="${DuckGPTUI.escapeHTML(n.name)}"><span class="tree-node-name">${n.kind === 'directory' ? '[Folder] ' : ''}${DuckGPTUI.escapeHTML(n.name)}</span></div>`).join('') || '<div class="form-hint" style="padding:8px;">Folder kosong</div>'}</div></div>
-                <div class="explorer-editor-pane">
-                  <div class="editor-header">
-                    <span id="wsActiveFileName" class="form-hint">Belum ada file dipilih</span>
-                    <button type="button" class="btn btn-primary btn-sm" id="wsSaveFileBtn" disabled>Simpan File</button>
-                  </div>
-                  <textarea id="wsFileEditor" class="editor-textarea" placeholder="Pilih file di sebelah kiri untuk melihat atau mengedit isinya..."></textarea>
-                </div>
-              </div>
-            `;
-            let currentFileHandle = null;
-            body.querySelectorAll('[data-file-path]').forEach((row) => {
-              row.onclick = async () => {
-                const target = tree.find((x) => x.name === row.getAttribute('data-file-path'));
-                if (target && target.kind === 'file') {
-                  currentFileHandle = target.handle;
-                  const data = await DuckGPTExplorer.readFileContent(target.handle);
-                  document.getElementById('wsActiveFileName').textContent = data.name;
-                  document.getElementById('wsFileEditor').value = data.text;
-                  document.getElementById('wsSaveFileBtn').disabled = false;
-                }
-              };
-            });
-            document.getElementById('wsSaveFileBtn').onclick = async () => {
-              if (!currentFileHandle) return;
-              const ok = await DuckGPTExplorer.verifyPermission(currentFileHandle, true);
-              if (!ok) { DuckGPTUI.showToast('Izin tulis file ditolak browser.'); return; }
-              await DuckGPTExplorer.writeFileContent(currentFileHandle, document.getElementById('wsFileEditor').value);
-              DuckGPTUI.showToast('Perubahan file disimpan ke disk!');
-            };
-          }
-        } else {
-          const opName = state.currentUser ? state.currentUser.name : 'Local Operator';
-          const teamBanner = team && ws.agentMode === 'swarm'
-            ? `<div style="padding:8px 24px;background:var(--bg-sidebar);border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;">
-                <span style="color:var(--text-muted);font-weight:600;">Tim Aktif:</span>
-                <span class="badge badge-interactor">Interactor: ${DuckGPTUI.escapeHTML(team.interactor.name)}</span>
-                <span class="badge badge-master">Master: ${DuckGPTUI.escapeHTML(team.master.name)}</span>
-                <span class="badge badge-research">Research: ${DuckGPTUI.escapeHTML(team.research.name)}</span>
-                <span class="badge badge-programming">Programming: ${DuckGPTUI.escapeHTML(team.programming.name)}</span>
-              </div>`
-            : '';
-
-          body.innerHTML = `
-            <div class="chat-shell" style="width:100%;">
-              ${teamBanner}
-              <div id="wsThread" class="chat-thread">
-                ${ws.messages.length === 0 ? `<div class="chat-empty-state"><h3 class="card-title">Workspace Chat: ${DuckGPTUI.escapeHTML(ws.name)}</h3><p class="card-subtitle">Pesanmu diterima oleh <strong>Interactor</strong>, diatur oleh <strong>Master</strong>, lalu dikerjakan oleh <strong>Research</strong> & <strong>Programming</strong>.</p></div>` : ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('')}
-              </div>
-              <div class="chat-composer">
-                <div class="composer-inner">
-                  <textarea id="wsChatInp" class="composer-textarea" rows="1" placeholder="Berikan instruksi ke tim agen di workspace..."></textarea>
-                  <button type="button" id="wsChatSend" class="btn btn-primary btn-sm">Kirim</button>
-                </div>
-              </div>
-            </div>
-          `;
-          const wsThread = document.getElementById('wsThread');
-          wsThread.scrollTop = wsThread.scrollHeight;
-          const wsInp = document.getElementById('wsChatInp');
-          const wsSendBtn = document.getElementById('wsChatSend');
-
-          const sendWs = async () => {
-            const txt = wsInp.value.trim();
-            if (!txt || state.isGenerating) return;
-            state.isGenerating = true;
-            wsSendBtn.disabled = true;
-            wsInp.value = '';
-
-            ws.messages.push({ id: genId('m'), role: 'user', content: txt, timestamp: Date.now() });
-            const initialSender = ws.agentMode === 'swarm' && team ? `${team.interactor.name} · Multi-Agent` : (ws.model || 'AtomicLocal 1.0');
-            const aiMsg = { id: genId('m'), role: 'assistant', model: initialSender, content: '...', timestamp: Date.now() };
-            ws.messages.push(aiMsg);
-            wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-            const nodes = wsThread.querySelectorAll('.msg-body');
-            const live = nodes[nodes.length - 1];
-
+        document.getElementById('btnPickFolder').onclick = async () => {
+          if (window.showDirectoryPicker) {
             try {
-              if (ws.agentMode === 'swarm' && typeof AgentSwarm !== 'undefined') {
-                await AgentSwarm.streamPipeline(
-                  txt,
-                  {
-                    agents: state.agents,
-                    workspaceInfo: { id: ws.id, name: ws.name, firebase: ws.firebase },
-                    history: ws.messages.slice(0, -1),
-                    thinkingLevel: state.settings.defaultThinking
-                  },
-                  {
-                    onToken: (p) => { aiMsg.content = p; if (live) live.textContent = p; wsThread.scrollTop = wsThread.scrollHeight; },
-                    onComplete: async (r) => {
-                      aiMsg.content = r.answer;
-                      aiMsg.model = r.model || aiMsg.model;
-                      await DuckGPTDB.put('workspaces', ws);
-                      wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-                      wsThread.scrollTop = wsThread.scrollHeight;
-                    }
-                  }
-                );
-              } else {
-                const engine = resolveEngine(ws.model || 'AtomicLocal 1.0');
-                await engine.streamGenerate(
-                  txt,
-                  { workspaceInfo: { id: ws.id, name: ws.name, firebase: ws.firebase }, history: ws.messages.slice(0, -1) },
-                  {
-                    onToken: (p) => { aiMsg.content = p; if (live) live.textContent = p; wsThread.scrollTop = wsThread.scrollHeight; },
-                    onComplete: async (r) => {
-                      aiMsg.content = r.answer;
-                      aiMsg.model = r.model || aiMsg.model;
-                      await DuckGPTDB.put('workspaces', ws);
-                      wsThread.innerHTML = ws.messages.map((m) => DuckGPTUI.renderMessageBubbleHTML(m, opName)).join('');
-                      wsThread.scrollTop = wsThread.scrollHeight;
-                    }
-                  }
-                );
+              const dirHandle = await window.showDirectoryPicker();
+              const files = [];
+              for await (const entry of dirHandle.values()) {
+                files.push({ name: entry.name, kind: entry.kind });
               }
-            } catch (err) {
-              console.error('Workspace Agent Error:', err);
-              aiMsg.content = `[Error Agen]: ${err.message}`;
-              if (live) live.textContent = aiMsg.content;
-            } finally {
-              state.isGenerating = false;
-              wsSendBtn.disabled = false;
-              wsInp.focus();
-            }
+              state.localFiles = files;
+              state.wsTab = 'files';
+              DuckGPTUI.showToast(`Folder "${dirHandle.name}" dimuat (${files.length} item)`);
+              renderWorkspaceView(container);
+            } catch (_) {}
+          } else {
+            DuckGPTUI.showToast('Browser tidak mendukung akses folder langsung.');
+          }
+        };
+
+        container.querySelectorAll('[data-ws-tab]').forEach((tab) => {
+          tab.onclick = () => {
+            state.wsTab = tab.getAttribute('data-ws-tab');
+            renderWorkspaceView(container);
           };
-          wsSendBtn.onclick = sendWs;
-          wsInp.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendWs(); } };
+        });
+
+        const wsBody = document.getElementById('wsBody');
+
+        if (state.wsTab === 'chat') {
+          wsBody.innerHTML = `
+            <div id="wsChatScroll" class="chat-scroll">
+              ${renderMessagesList(
+                wsMsgs,
+                `Workspace Chat: ${ws.name}`,
+                'Tanya soal kode Firebase workspace ini atau minta buat komponen web/game baru lalu klik ▶ Jalankan Kode.'
+              )}
+            </div>
+            <div class="composer-wrap">
+              <form id="wsChatForm" class="composer-box">
+                <input id="wsChatInput" placeholder="Ketik pesan di workspace..." autocomplete="off" />
+                <button class="btn" type="submit">Kirim</button>
+              </form>
+            </div>
+          `;
+
+          const scrollEl = document.getElementById('wsChatScroll');
+          if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+
+          wsBody.querySelectorAll('[data-run-idx]').forEach((btn) => {
+            btn.onclick = () => {
+              const msg = wsMsgs[Number(btn.getAttribute('data-run-idx'))];
+              const code = extractHtmlArtifact(msg?.content);
+              if (code) runInDuckRunner(code, `${ws.name} — Live Preview`);
+            };
+          });
+
+          document.getElementById('wsChatForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('wsChatInput');
+            const prompt = inp.value.trim();
+            if (!prompt) return;
+            inp.value = '';
+            await sendMessage(`ws_${ws.id}`, prompt, state.wsModel, ws);
+          };
+        } else if (state.wsTab === 'firebase') {
+          wsBody.innerHTML = `
+            <div style="padding:20px;overflow-y:auto;">
+              <div class="card" style="max-width:560px;">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Konfigurasi Firebase Workspace</div>
+                    <div class="form-hint">Otomatis dipakai oleh AgentSwarm & Codex 1.0 saat membuat aplikasi database.</div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <div>
+                    <label class="form-hint">Firebase API Key</label>
+                    <input id="fbApiKey" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.apiKey || '')}" placeholder="AIzaSy..." />
+                  </div>
+                  <div>
+                    <label class="form-hint">Realtime Database URL</label>
+                    <input id="fbDbUrl" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.databaseURL || '')}" placeholder="https://project-id-default-rtdb.firebaseio.com" />
+                  </div>
+                  <div>
+                    <label class="form-hint">Project ID</label>
+                    <input id="fbProjectId" class="input" value="${DuckGPTUI.escapeHTML(ws.firebase?.projectId || '')}" placeholder="my-duckgpt-project" />
+                  </div>
+                  <button id="btnSaveFirebase" class="btn" type="button">Simpan Konfigurasi Firebase</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('btnSaveFirebase').onclick = async () => {
+            ws.firebase = {
+              apiKey: document.getElementById('fbApiKey').value.trim(),
+              databaseURL: document.getElementById('fbDbUrl').value.trim(),
+              projectId: document.getElementById('fbProjectId').value.trim()
+            };
+            await DuckGPTDB.put('workspaces', ws);
+            DuckGPTUI.showToast('Konfigurasi Firebase workspace disimpan!');
+            renderApp();
+          };
+        } else if (state.wsTab === 'files') {
+          wsBody.innerHTML = `
+            <div style="padding:20px;overflow-y:auto;">
+              <div class="card" style="max-width:640px;">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">File Explorer Lokal</div>
+                    <div class="form-hint">Klik "Pilih Folder Lokal" di kanan atas untuk membaca struktur file proyek.</div>
+                  </div>
+                </div>
+                ${state.localFiles.length === 0
+                  ? '<p class="form-hint">Belum ada folder lokal yang dipilih.</p>'
+                  : state.localFiles.map((f) => `
+                      <div class="list-row">
+                        <span>${f.kind === 'directory' ? '📁' : '📄'} ${DuckGPTUI.escapeHTML(f.name)}</span>
+                        <span class="badge">${DuckGPTUI.escapeHTML(f.kind)}</span>
+                      </div>
+                    `).join('')}
+              </div>
+            </div>
+          `;
         }
       }
 
-      /* Halaman Agents: Tambah & Atur Peran (Master, Programming, Research, Interactor) */
       function renderAgents(container) {
-        const roleMeta = typeof AgentSwarm !== 'undefined' ? AgentSwarm.ROLE_META : {
-          master: { label: 'Master', badge: 'Koordinator', desc: 'Mengatur dan membagi tugas.' },
-          programming: { label: 'Programming', badge: 'Coder', desc: 'Menulis dan memperbaiki kode.' },
-          research: { label: 'Research', badge: 'Peneliti', desc: 'Riset informasi dan analisis logika.' },
-          interactor: { label: 'Interactor', badge: 'Komunikator', desc: 'Berinteraksi langsung dengan operator.' }
+        document.getElementById('topbarTitle').textContent = 'Agents';
+        document.getElementById('topbarModeBadge').textContent = 'Multi-Agent Swarm';
+        updateStatusBadge('EngineMaster v18 · Active');
+
+        const roleMeta = (typeof AgentSwarm !== 'undefined' && AgentSwarm.ROLE_META) || {
+          master: { label: 'Master', desc: 'Koordinator & pembagi tugas.' },
+          programming: { label: 'Programming', desc: 'Spesialis kode, game Canvas, & Firebase.' },
+          research: { label: 'Research', desc: 'Spesialis riset internet & logika.' },
+          interactor: { label: 'Interactor', desc: 'Komunikator operator.' }
         };
 
+        const engineStatus = [
+          {
+            name: 'ModuleLocal 1.0',
+            desc: 'Semantic Frame & Slot Composer',
+            ready: typeof ModuleLocalEngine !== 'undefined'
+          },
+          {
+            name: 'AtomicLocal 1.0',
+            desc: 'Multi-Pass Cognitive Pipeline',
+            ready: typeof AtomicLocalEngine !== 'undefined'
+          },
+          {
+            name: 'Codex 1.0',
+            desc: 'Spesialis Rekayasa Perangkat Lunak, Game 2D/3D, & Firebase',
+            ready: typeof CodexEngine !== 'undefined'
+          },
+          {
+            name: 'AgentSwarm Orchestrator',
+            desc: 'Koordinator Kolaborasi Multi-Agen Workspace',
+            ready: typeof AgentSwarm !== 'undefined'
+          }
+        ];
+
+        container.style.padding = '20px';
         container.innerHTML = `
-          <div class="page-inner">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Tim Agen Workspace (Multi-Agent System)</h2>
-                  <p class="card-subtitle" style="margin-top:4px;">Atur agen dengan peran <strong>Master</strong>, <strong>Programming</strong>, <strong>Research</strong>, dan <strong>Interactor</strong> untuk bekerja sama di dalam Workspace.</p>
-                </div>
-                <div class="row">
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnSeedAgents">Buat 4 Agen Default</button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btnAddAgent">+ Tambah Agen</button>
-                </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Local Engines & Agents</div>
+                <div class="form-hint">Dimuat lewat EngineMaster (v18) dengan Shared Memory, Shared Personality, dan DuckRunner Live Sandbox.</div>
               </div>
-
-              <div class="role-grid" style="margin-bottom:18px;">
-                ${Object.entries(roleMeta).map(([key, info]) => `
-                  <div style="padding:12px 14px;border-radius:10px;background:var(--bg-surface-2);border:1px solid var(--border);">
-                    <div class="row" style="justify-content:space-between;margin-bottom:4px;">
-                      <strong>${DuckGPTUI.escapeHTML(info.label)}</strong>
-                      <span class="badge badge-${key}">${DuckGPTUI.escapeHTML(info.badge)}</span>
-                    </div>
-                    <p class="form-hint">${DuckGPTUI.escapeHTML(info.desc)}</p>
+              <span class="badge badge-ready">v18 Active</span>
+            </div>
+            <div>
+              ${engineStatus.map((eng) => `
+                <div class="list-row">
+                  <div>
+                    <strong>${DuckGPTUI.escapeHTML(eng.name)}</strong>
+                    <div class="form-hint" style="margin-top:2px;">${DuckGPTUI.escapeHTML(eng.desc)}</div>
                   </div>
-                `).join('')}
+                  <span class="badge ${eng.ready ? 'badge-ready' : ''}">${eng.ready ? 'Ready' : 'Standby'}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Tim Agen Workspace (Pemilihan Model Per-Agen)</div>
+                <div class="form-hint">Tentukan model masing-masing agen saat bekerja sama di Multi-Agent Swarm.</div>
               </div>
-
-              <h3 class="card-title" style="font-size:14px;margin-bottom:10px;">Daftar Agen Terdaftar (${state.agents.length})</h3>
-              ${state.agents.length === 0
-                ? '<p class="form-hint">Belum ada agen kustom. Klik <strong>+ Tambah Agen</strong> atau <strong>Buat 4 Agen Default</strong> untuk mulai.</p>'
-                : state.agents.map((ag) => `
-                  <div class="list-row">
-                    <div>
-                      <div class="row">
-                        <strong>${DuckGPTUI.escapeHTML(ag.name)}</strong>
-                        <span class="badge badge-${DuckGPTUI.escapeHTML(ag.role)}">${DuckGPTUI.escapeHTML((roleMeta[ag.role]?.label) || ag.role)}</span>
-                        <span class="badge">${DuckGPTUI.escapeHTML(ag.model || 'AtomicLocal 1.0')}</span>
-                      </div>
-                      <div class="form-hint" style="margin-top:3px;">${DuckGPTUI.escapeHTML(ag.instruction || roleMeta[ag.role]?.desc || '')}</div>
+              <button id="btnAddAgent" class="btn btn-sm" type="button">+ Tambah Agen</button>
+            </div>
+            <div>
+              ${state.agents.map((ag) => `
+                <div class="list-row">
+                  <div>
+                    <div class="row">
+                      <strong>${DuckGPTUI.escapeHTML(ag.name)}</strong>
+                      <span class="badge badge-${DuckGPTUI.escapeHTML(ag.role)}">${DuckGPTUI.escapeHTML((roleMeta[ag.role]?.label) || ag.role)}</span>
                     </div>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-agent="${ag.id}">Hapus</button>
+                    <div class="form-hint" style="margin-top:3px;">${DuckGPTUI.escapeHTML(ag.instruction || roleMeta[ag.role]?.desc || '')}</div>
                   </div>
-                `).join('')}
+                  <div class="row">
+                    <select class="select" style="width:auto;padding:5px 10px;font-size:12px;font-weight:600;" data-agent-model="${DuckGPTUI.escapeHTML(ag.id)}">
+                      <option value="AtomicLocal 1.0" ${ag.model === 'AtomicLocal 1.0' ? 'selected' : ''}>AtomicLocal 1.0</option>
+                      <option value="ModuleLocal 1.0" ${ag.model === 'ModuleLocal 1.0' ? 'selected' : ''}>ModuleLocal 1.0</option>
+                      <option value="Codex 1.0" ${ag.model === 'Codex 1.0' ? 'selected' : ''}>Codex 1.0 (Coding)</option>
+                    </select>
+                    <button type="button" class="btn btn-danger btn-sm" data-del-agent="${DuckGPTUI.escapeHTML(ag.id)}">Hapus</button>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
         `;
 
-        document.getElementById('btnSeedAgents').onclick = async () => {
-          const defaults = [
-            { id: genId('ag'), name: 'DuckMaster', role: 'master', model: 'AtomicLocal 1.0', instruction: 'Mengatur alur kerja dan membagi tugas ke Research & Programming.' },
-            { id: genId('ag'), name: 'DuckCoder', role: 'programming', model: 'AtomicLocal 1.0', instruction: 'Merakit kode HTML/CSS/JS, game Canvas, dan struktur aplikasi.' },
-            { id: genId('ag'), name: 'DuckResearcher', role: 'research', model: 'AtomicLocal 1.0', instruction: 'Menganalisis data, hitungan logika, memori, dan pencarian web.' },
-            { id: genId('ag'), name: 'DuckInteractor', role: 'interactor', model: 'AtomicLocal 1.0', instruction: 'Berkomunikasi langsung dengan operator dan merangkum hasil akhir.' }
-          ];
-          for (const d of defaults) {
-            state.agents.push(d);
-            await DuckGPTDB.put('agents', d);
-          }
-          DuckGPTUI.showToast('4 Agen (Master, Programming, Research, Interactor) berhasil dibuat!');
-          renderAgents(container);
-        };
+        container.querySelectorAll('[data-agent-model]').forEach((sel) => {
+          sel.onchange = async () => {
+            const id = sel.getAttribute('data-agent-model');
+            const target = state.agents.find((x) => x.id === id);
+            if (target) {
+              target.model = sel.value;
+              await DuckGPTDB.put('agents', target);
+              DuckGPTUI.showToast(`Model ${target.name} diubah ke ${target.model}`);
+            }
+          };
+        });
+
+        container.querySelectorAll('[data-del-agent]').forEach((btn) => {
+          btn.onclick = async () => {
+            const id = btn.getAttribute('data-del-agent');
+            state.agents = state.agents.filter((x) => x.id !== id);
+            await DuckGPTDB.remove('agents', id);
+            DuckGPTUI.showToast('Agen dihapus');
+            renderAgents(container);
+          };
+        });
 
         document.getElementById('btnAddAgent').onclick = () => {
           DuckGPTUI.openModal(`
-            <div>
-              <h3 class="card-title">Tambah Agen Baru</h3>
-              <p class="card-subtitle" style="margin-top:4px;">Pilih peran agen di dalam tim Workspace.</p>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Nama Agen</label>
-              <input id="agNameInp" class="input" placeholder="Contoh: Alpha Master / Bob Coder" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Peran Agen</label>
+            <div class="modal-card">
+              <div class="card-title">Tambah Agen Baru</div>
+              <input id="agNameInput" class="input" placeholder="Nama agen (misal: DuckArchitect)" />
               <select id="agRoleSelect" class="select">
-                <option value="master">Master (Mengatur & Membagi Tugas)</option>
-                <option value="programming">Programming (Coding & Arsitektur Aplikasi)</option>
-                <option value="research">Research (Riset Web, Logika & Analisis)</option>
-                <option value="interactor">Interactor (Berinteraksi dengan Operator)</option>
+                <option value="programming">Programming (Kode & Aplikasi)</option>
+                <option value="research">Research (Riset & Logika)</option>
+                <option value="master">Master (Koordinator)</option>
+                <option value="interactor">Interactor (Komunikator)</option>
               </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Engine Dasar</label>
               <select id="agModelSelect" class="select">
+                <option value="Codex 1.0" selected>Codex 1.0 (Spesialis Programming)</option>
                 <option value="AtomicLocal 1.0">AtomicLocal 1.0</option>
                 <option value="ModuleLocal 1.0">ModuleLocal 1.0</option>
               </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Catatan Tugas Khusus (Opsional)</label>
-              <input id="agNoteInp" class="input" placeholder="Contoh: Fokus pada optimasi kode game" />
-            </div>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-secondary" id="agCancel">Batal</button>
-              <button type="button" class="btn btn-primary" id="agSave">Simpan Agen</button>
+              <input id="agInstrInput" class="input" placeholder="Instruksi khusus agen (opsional)" />
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-secondary" type="button" onclick="DuckGPTUI.closeModal()">Batal</button>
+                <button id="btnConfirmAddAgent" class="btn" type="button">Simpan Agen</button>
+              </div>
             </div>
           `);
 
-          document.getElementById('agCancel').onclick = () => DuckGPTUI.closeModal();
-          document.getElementById('agSave').onclick = async () => {
-            const name = document.getElementById('agNameInp').value.trim();
-            if (!name) return;
-            const role = document.getElementById('agRoleSelect').value;
-            const model = document.getElementById('agModelSelect').value;
-            const instruction = document.getElementById('agNoteInp').value.trim();
+          document.getElementById('agRoleSelect').onchange = (e) => {
+            if (e.target.value === 'programming') {
+              document.getElementById('agModelSelect').value = 'Codex 1.0';
+            } else {
+              document.getElementById('agModelSelect').value = 'AtomicLocal 1.0';
+            }
+          };
 
-            const newAg = { id: genId('ag'), name, role, model, instruction, createdAt: Date.now() };
-            state.agents.push(newAg);
-            await DuckGPTDB.put('agents', newAg);
+          document.getElementById('btnConfirmAddAgent').onclick = async () => {
+            const name = document.getElementById('agNameInput').value.trim();
+            if (!name) return;
+            const newAgent = {
+              id: 'agent_' + Date.now(),
+              name,
+              role: document.getElementById('agRoleSelect').value,
+              model: document.getElementById('agModelSelect').value,
+              instruction: document.getElementById('agInstrInput').value.trim()
+            };
+            state.agents.push(newAgent);
+            await DuckGPTDB.put('agents', newAgent);
             DuckGPTUI.closeModal();
-            DuckGPTUI.showToast(`Agen "${name}" (${role}) ditambahkan!`);
+            DuckGPTUI.showToast(`Agen ${name} (${newAgent.model}) ditambahkan!`);
             renderAgents(container);
           };
         };
-
-        container.querySelectorAll('[data-del-agent]').forEach((b) => {
-          b.onclick = async () => {
-            const id = b.getAttribute('data-del-agent');
-            state.agents = state.agents.filter((x) => x.id !== id);
-            await DuckGPTDB.remove('agents', id);
-            renderAgents(container);
-          };
-        });
       }
 
       function renderSettings(container) {
+        document.getElementById('topbarTitle').textContent = 'Settings';
+        document.getElementById('topbarModeBadge').textContent = 'System';
+
+        container.style.padding = '20px';
         container.innerHTML = `
-          <div class="page-inner" style="max-width:720px;">
-            <div class="card">
-              <h2 class="card-title" style="margin-bottom:14px;">Pengaturan Aplikasi</h2>
-              <div class="form-group" style="gap:14px;">
-                <div>
-                  <label class="form-label">Tema Tampilan</label>
-                  <div class="row" style="margin-top:6px;">
-                    <button type="button" class="btn ${state.settings.theme === 'dark' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setDark">Dark Mode</button>
-                    <button type="button" class="btn ${state.settings.theme === 'light' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setLight">Light Mode</button>
-                  </div>
-                </div>
-                <div>
-                  <label class="form-label">Model Default Chat Baru</label>
-                  <div class="row" style="margin-top:6px;">
-                    <button type="button" class="btn ${state.settings.defaultModel === 'AtomicLocal 1.0' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setMod2">AtomicLocal 1.0</button>
-                    <button type="button" class="btn ${state.settings.defaultModel === 'ModuleLocal 1.0' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="setMod1">ModuleLocal 1.0</button>
-                  </div>
-                </div>
+          <div class="card" style="max-width:560px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pengaturan Sistem & Memori</div>
+                <div class="form-hint">Kelola kepribadian asisten dan riwayat percakapan lokal.</div>
               </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <label class="form-hint">Kepribadian Shared Personality</label>
+                <select id="personaSelect" class="select">
+                  <option value="default">Default DuckGPT (Ramah & Praktis)</option>
+                  <option value="coder">Senior Engineer (Tegas & Teknis)</option>
+                  <option value="chill">Santai & Kasual</option>
+                </select>
+              </div>
+              <button id="btnClearHistory" class="btn btn-danger" type="button">Hapus Semua Riwayat Chat</button>
             </div>
           </div>
         `;
-        document.getElementById('setDark').onclick = async () => {
-          state.settings.theme = 'dark';
-          document.documentElement.setAttribute('data-theme', 'dark');
-          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
-          renderSettings(container);
+
+        document.getElementById('personaSelect').onchange = (e) => {
+          if (typeof DuckPersonality !== 'undefined' && DuckPersonality.setPersona) {
+            DuckPersonality.setPersona(e.target.value);
+          }
+          DuckGPTUI.showToast('Kepribadian diperbarui!');
         };
-        document.getElementById('setLight').onclick = async () => {
-          state.settings.theme = 'light';
-          document.documentElement.setAttribute('data-theme', 'light');
-          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
-          renderSettings(container);
-        };
-        document.getElementById('setMod1').onclick = async () => {
-          state.settings.defaultModel = 'ModuleLocal 1.0';
-          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
-          renderSettings(container);
-        };
-        document.getElementById('setMod2').onclick = async () => {
-          state.settings.defaultModel = 'AtomicLocal 1.0';
-          await DuckGPTDB.put('settings', { key: 'app_settings', value: state.settings });
-          renderSettings(container);
+
+        document.getElementById('btnClearHistory').onclick = async () => {
+          for (const m of state.messages) {
+            await DuckGPTDB.remove('messages', m.id);
+          }
+          state.messages = [];
+          DuckGPTUI.showToast('Riwayat percakapan dibersihkan.');
         };
       }
 
-      function bindGlobalEvents() {
-        document.getElementById('sidebarCollapseBtn').onclick = () => document.getElementById('mainSidebar').classList.toggle('collapsed');
-        document.getElementById('mobileMenuBtn').onclick = () => {
-          document.getElementById('mainSidebar').classList.add('mobile-open');
-          document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      /* ---------------- SEND & STREAM MESSAGE ---------------- */
+      async function sendMessage(channel, promptText, selectedModel, workspaceInfo) {
+        const userMsg = {
+          id: 'msg_' + Date.now() + '_u',
+          channel,
+          role: 'user',
+          content: promptText,
+          timestamp: Date.now()
         };
-        document.getElementById('sidebarBackdrop').onclick = () => {
-          document.getElementById('mainSidebar').classList.remove('mobile-open');
-          document.getElementById('sidebarBackdrop').classList.add('hidden');
+        state.messages.push(userMsg);
+        await DuckGPTDB.put('messages', userMsg);
+
+        const aiMsg = {
+          id: 'msg_' + (Date.now() + 1) + '_a',
+          channel,
+          role: 'assistant',
+          model: selectedModel,
+          content: 'Memproses...',
+          timestamp: Date.now() + 1
         };
-        document.getElementById('sidebarQuickCreateWsBtn').onclick = () => openCreateWorkspaceModal();
+        state.messages.push(aiMsg);
+        renderApp();
 
-        document.addEventListener('click', (e) => {
-          const rBtn = e.target.closest('[data-route]');
-          if (rBtn) { navigate(rBtn.getAttribute('data-route')); return; }
-          const cBtn = e.target.closest('[data-open-chat]');
-          if (cBtn) { navigate('chat', { chatId: cBtn.getAttribute('data-open-chat') }); return; }
-          const wBtn = e.target.closest('[data-open-ws]');
-          if (wBtn) { state.activeWorkspaceTab = 'chat'; navigate('workspace-view', { workspaceId: wBtn.getAttribute('data-open-ws') }); return; }
+        const history = state.messages
+          .filter((m) => m.channel === channel && m.id !== aiMsg.id)
+          .slice(-8)
+          .map((m) => ({ role: m.role, content: m.content }));
 
-          const runBtn = e.target.closest('[data-run-html]');
-          if (runBtn) {
-            if (typeof DuckRunner === 'undefined') {
-              DuckGPTUI.showToast('Modul DuckRunner belum dimuat.');
-              return;
+        const onToken = (partialText) => {
+          aiMsg.content = partialText;
+          const bodies = document.querySelectorAll('.msg.assistant .msg-body');
+          const lastBody = bodies[bodies.length - 1];
+          if (lastBody) lastBody.textContent = partialText;
+        };
+
+        try {
+          let result;
+          if (selectedModel === 'Multi-Agent Swarm' && typeof AgentSwarm !== 'undefined') {
+            const ctx = { agents: state.agents, workspaceInfo, history };
+            result = typeof AgentSwarm.streamPipeline === 'function'
+              ? await AgentSwarm.streamPipeline(promptText, ctx, { onToken })
+              : await AgentSwarm.executePipeline(promptText, ctx);
+          } else {
+            const engine = resolveEngine(selectedModel);
+            const ctx = { workspaceInfo, history, thinkingLevel: 'Hard' };
+            if (engine && typeof engine.streamGenerate === 'function') {
+              result = await engine.streamGenerate(promptText, ctx, { onToken });
+            } else if (engine && typeof engine.generate === 'function') {
+              result = await engine.generate(promptText, ctx);
+            } else {
+              result = { model: selectedModel, answer: 'Engine belum siap. Pastikan EngineMaster v18 berhasil memuat modul.' };
             }
-            const msgId = runBtn.getAttribute('data-run-html');
-            const activeChat = state.conversations.find((c) => c.id === state.activeChatId);
-            const activeWs = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
-            const pool = [...(activeChat?.messages || []), ...(activeWs?.messages || [])];
-            const found = pool.find((m) => m.id === msgId);
-            if (found && found.content) {
-              DuckRunner.run(found.content, `${found.model || 'DuckGPT'} — Live Sandbox`);
-            }
-            return;
           }
 
-          const copyBtn = e.target.closest('[data-copy-html]');
-          if (copyBtn) {
-            const msgId = copyBtn.getAttribute('data-copy-html');
-            const activeChat = state.conversations.find((c) => c.id === state.activeChatId);
-            const activeWs = state.workspaces.find((w) => w.id === state.activeWorkspaceId);
-            const pool = [...(activeChat?.messages || []), ...(activeWs?.messages || [])];
-            const found = pool.find((m) => m.id === msgId);
-            if (found && found.content) {
-              const startIdx = found.content.indexOf('<!DOCTYPE html>');
-              const endIdx = found.content.lastIndexOf('</html>');
-              const htmlSlice = startIdx !== -1 && endIdx !== -1 ? found.content.slice(startIdx, endIdx + 7) : found.content;
-              navigator.clipboard.writeText(htmlSlice);
-              DuckGPTUI.showToast('Kode HTML berhasil disalin!');
-            }
-          }
-        });
+          aiMsg.model = result.model || selectedModel;
+          aiMsg.content = result.answer || String(result);
+        } catch (err) {
+          aiMsg.content = `Terjadi kendala saat menjalankan ${selectedModel}: ${err.message}`;
+        }
+
+        await DuckGPTDB.put('messages', aiMsg);
+        renderApp();
       }
 
-      EngineMaster.ready
-        .then(() => init())
-        .catch((err) => {
-          console.error('EngineMaster Error:', err);
-          alert('Gagal memuat modul engine: ' + err.message);
+      /* ---------------- MAIN RENDER DISPATCHER ---------------- */
+      function renderApp() {
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-nav') === state.view);
         });
+        renderWorkspaceSidebar();
+
+        const container = document.getElementById('pageContainer');
+        if (!container) return;
+
+        if (state.view === 'chat') renderChatView(container);
+        else if (state.view === 'agents') renderAgents(container);
+        else if (state.view === 'settings') renderSettings(container);
+        else renderWorkspaceView(container);
+      }
+
+      /* ---------------- AUTH & BOOTSTRAP ---------------- */
+      async function bootstrapApp() {
+        const users = await DuckGPTDB.getAll('users');
+        const savedSessionId = localStorage.getItem('duckgpt_session_user');
+
+        if (savedSessionId) {
+          state.user = users.find((u) => u.id === savedSessionId) || null;
+        }
+
+        if (!state.user) {
+          document.getElementById('authScreen').classList.remove('hidden');
+          document.getElementById('btnAuthSubmit').onclick = async () => {
+            const name = document.getElementById('authUsername').value.trim() || 'azka';
+            let existing = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
+            if (!existing) {
+              existing = { id: 'user_' + Date.now(), name };
+              await DuckGPTDB.put('users', existing);
+            }
+            localStorage.setItem('duckgpt_session_user', existing.id);
+            state.user = existing;
+            document.getElementById('authScreen').classList.add('hidden');
+            DuckGPTUI.showToast(`Selamat datang, ${existing.name}!`);
+            await loadDataAndRender();
+          };
+          return;
+        }
+
+        await loadDataAndRender();
+      }
+
+      async function loadDataAndRender() {
+        document.getElementById('sidebarUser').textContent = state.user?.name || 'Operator';
+
+        state.workspaces = await DuckGPTDB.getAll('workspaces');
+        if (state.workspaces.length === 0) {
+          const defaultWs = {
+            id: 'ws_default',
+            name: 'deng',
+            firebase: { apiKey: '', databaseURL: '', projectId: '' }
+          };
+          await DuckGPTDB.put('workspaces', defaultWs);
+          state.workspaces.push(defaultWs);
+        }
+        if (!state.activeWorkspaceId) {
+          state.activeWorkspaceId = state.workspaces[0].id;
+        }
+
+        state.agents = await DuckGPTDB.getAll('agents');
+        if (state.agents.length === 0) {
+          for (const ag of DEFAULT_AGENTS) {
+            await DuckGPTDB.put('agents', ag);
+          }
+          state.agents = [...DEFAULT_AGENTS];
+        }
+
+        state.messages = await DuckGPTDB.getAll('messages');
+
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.onclick = () => {
+            state.view = btn.getAttribute('data-nav');
+            renderApp();
+          };
+        });
+
+        document.getElementById('btnToggleSidebar').onclick = () => {
+          document.getElementById('sidebar').classList.toggle('collapsed');
+        };
+
+        document.getElementById('btnNewWorkspace').onclick = () => {
+          DuckGPTUI.openModal(`
+            <div class="modal-card">
+              <div class="card-title">Buat Workspace Baru</div>
+              <input id="newWsName" class="input" placeholder="Nama workspace (misal: game-studio)" />
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-secondary" type="button" onclick="DuckGPTUI.closeModal()">Batal</button>
+                <button id="btnConfirmWs" class="btn" type="button">Buat</button>
+              </div>
+            </div>
+          `);
+          document.getElementById('btnConfirmWs').onclick = async () => {
+            const name = document.getElementById('newWsName').value.trim();
+            if (!name) return;
+            const ws = {
+              id: 'ws_' + Date.now(),
+              name,
+              firebase: { apiKey: '', databaseURL: '', projectId: '' }
+            };
+            state.workspaces.push(ws);
+            state.activeWorkspaceId = ws.id;
+            state.view = 'workspace';
+            await DuckGPTDB.put('workspaces', ws);
+            DuckGPTUI.closeModal();
+            DuckGPTUI.showToast(`Workspace "${name}" dibuat!`);
+            renderApp();
+          };
+        };
+
+        document.getElementById('btnLogout').onclick = () => {
+          localStorage.removeItem('duckgpt_session_user');
+          location.reload();
+        };
+
+        renderApp();
+      }
+
+      if (window.EngineMaster && EngineMaster.ready) {
+        EngineMaster.ready.finally(bootstrapApp);
+      } else {
+        window.addEventListener('DOMContentLoaded', bootstrapApp);
+      }
     })();
   </script>
 </body>
