@@ -326,7 +326,7 @@
      * Sampling Token: Ban Special & Non-ASCII -> Repetition Penalty -> Temperature -> Top-K -> Top-P
      */
     sampleNextToken(logits, generatedIds = [], options = {}) {
-      const temperature = options.temperature ?? 0.2;
+      const temperature = options.temperature ?? 0;
       const topK = options.topK ?? 40;
       const topP = options.topP ?? 0.92;
       const repetitionPenalty = options.repetitionPenalty ?? 1.12;
