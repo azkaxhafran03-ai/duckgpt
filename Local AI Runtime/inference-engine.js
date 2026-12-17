@@ -72,7 +72,25 @@
   }
 
   /* =========================================================================
-   * 2. MODEL WEIGHT INITIALIZER (Xavier / Scaled Normal)
+   * 2. FILTER BYTE ASCII NORMAL (huruf, angka, spasi, tanda baca, newline)
+   * ========================================================================= */
+  function isAllowedByte(b) {
+    return b === 0x0a || (b >= 0x20 && b <= 0x7e);
+  }
+
+  function isReadableAsciiToken(tok) {
+    if (!tok || typeof tok !== 'string') return false;
+    const parts = tok.split('+');
+    for (const sym of parts) {
+      if (!sym.startsWith('b_') || sym.length !== 4) return false;
+      const byteVal = parseInt(sym.slice(2), 16);
+      if (Number.isNaN(byteVal) || !isAllowedByte(byteVal)) return false;
+    }
+    return true;
+  }
+
+  /* =========================================================================
+   * 3. MODEL WEIGHT INITIALIZER (Xavier / Scaled Normal)
    * ========================================================================= */
   function createRandomWeights(config, seed = 42) {
     const {
@@ -106,9 +124,9 @@
         wv: initMat(dim * dim, projScale),
         wo: initMat(dim * dim, projScale),
         ffnNorm: createTensor(dim, 1.0),
-        w1: initMat(hiddenDim * dim, projScale), // gate
-        w2: initMat(dim * hiddenDim, mlpScale),  // down
-        w3: initMat(hiddenDim * dim, projScale)  // up
+        w1: initMat(hiddenDim * dim, projScale),
+        w2: initMat(dim * hiddenDim, mlpScale),
+        w3: initMat(hiddenDim * dim, projScale)
       });
     }
 
@@ -122,7 +140,7 @@
   }
 
   /* =========================================================================
-   * 3. AUTOREGRESSIVE TRANSFORMER ENGINE + KV-CACHE
+   * 4. AUTOREGRESSIVE TRANSFORMER ENGINE + KV-CACHE
    * ========================================================================= */
   class InferenceEngine {
     constructor(modelData = {}) {
@@ -176,6 +194,52 @@
     }
 
     /**
+     * Kumpulkan ID token yang harus diblokir:
+     * - Semua special token selain <|eos|>
+     * - Semua token byte non-ASCII / karakter kontrol (jika asciiOnly = true)
+     */
+    getBannedTokenIds(asciiOnly = true) {
+      const banned = new Set();
+      if (!this.tokenizer) return [];
+
+      const specialIds = this.tokenizer.specialIds || {};
+      const specialIdSet = new Set();
+
+      for (const [tok, id] of Object.entries(specialIds)) {
+        if (Number.isInteger(id)) {
+          specialIdSet.add(id);
+          if (tok !== '<|eos|>') {
+            banned.add(id);
+          }
+        }
+      }
+
+      if (asciiOnly && Array.isArray(this.tokenizer.idToToken)) {
+        let allowedReadableCount = 0;
+        const nonAsciiIds = [];
+
+        for (let id = 0; id < this.tokenizer.idToToken.length; id++) {
+          if (specialIdSet.has(id)) continue;
+          const tok = this.tokenizer.idToToken[id];
+          if (isReadableAsciiToken(tok)) {
+            allowedReadableCount++;
+          } else {
+            nonAsciiIds.push(id);
+          }
+        }
+
+        // Terapkan filter hanya jika masih ada kandidat ASCII yang valid
+        if (allowedReadableCount > 0) {
+          for (const id of nonAsciiIds) {
+            banned.add(id);
+          }
+        }
+      }
+
+      return Array.from(banned);
+    }
+
+    /**
      * Forward pass untuk 1 token pada posisi `pos` (menggunakan KV-Cache)
      */
     forward(tokenId, pos) {
@@ -188,31 +252,24 @@
         pos = maxSeqLen - 1;
       }
 
-      // 1. Token Embedding Lookup
       const safeId = Math.max(0, Math.min(vocabSize - 1, tokenId));
       const embOffset = safeId * dim;
       for (let i = 0; i < dim; i++) {
         s.x[i] = w.tokenEmbedding[embOffset + i];
       }
 
-      // 2. Transformer Blocks
       for (let l = 0; l < nLayers; l++) {
         const layer = w.layers[l];
 
-        // Attention RMSNorm
         rmsNorm(s.x, layer.attnNorm, s.xb);
-
-        // Q, K, V projections
         matVecMul(layer.wq, s.xb, s.q, dim, dim);
         matVecMul(layer.wk, s.xb, s.k, dim, dim);
         matVecMul(layer.wv, s.xb, s.v, dim, dim);
 
-        // Simpan K & V ke KV-Cache pada posisi `pos`
         const cacheOffset = pos * dim;
         this.kvCache.keys[l].set(s.k, cacheOffset);
         this.kvCache.values[l].set(s.v, cacheOffset);
 
-        // Multi-Head Causal Self-Attention
         s.attOut.fill(0);
         const scale = 1.0 / Math.sqrt(headDim);
 
@@ -239,13 +296,11 @@
           }
         }
 
-        // Output Projection + Residual Connection
         matVecMul(layer.wo, s.attOut, s.xb, dim, dim);
         for (let i = 0; i < dim; i++) {
           s.x[i] += s.xb[i];
         }
 
-        // FFN RMSNorm + SwiGLU MLP
         rmsNorm(s.x, layer.ffnNorm, s.xb);
         matVecMul(layer.w1, s.xb, s.hb, hiddenDim, dim);
         matVecMul(layer.w3, s.xb, s.hb2, hiddenDim, dim);
@@ -260,7 +315,6 @@
         }
       }
 
-      // 3. Final RMSNorm & LM Head Projection
       rmsNorm(s.x, w.finalNorm, s.x);
       matVecMul(w.lmHead, s.x, s.logits, vocabSize, dim);
 
@@ -269,7 +323,7 @@
     }
 
     /**
-     * Sampling Token: Ban Special Tokens -> Repetition Penalty -> Temperature -> Top-K -> Top-P (Nucleus)
+     * Sampling Token: Ban Special & Non-ASCII -> Repetition Penalty -> Temperature -> Top-K -> Top-P
      */
     sampleNextToken(logits, generatedIds = [], options = {}) {
       const temperature = options.temperature ?? 0.8;
@@ -280,7 +334,6 @@
 
       const scores = Float32Array.from(logits);
 
-      // 0. Blokir token yang tidak boleh muncul (special tokens, dll.)
       if (bannedIds && bannedIds.length > 0) {
         for (const id of bannedIds) {
           if (id >= 0 && id < scores.length) {
@@ -289,7 +342,6 @@
         }
       }
 
-      // 1. Repetition Penalty
       if (repetitionPenalty > 1.0 && generatedIds.length > 0) {
         const recent = new Set(generatedIds.slice(-32));
         for (const id of recent) {
@@ -299,7 +351,6 @@
         }
       }
 
-      // 2. Greedy decoding jika temperature <= 0
       if (temperature <= 0) {
         let bestId = -1;
         let bestVal = -Infinity;
@@ -312,7 +363,6 @@
         return bestId >= 0 ? bestId : 0;
       }
 
-      // 3. Temperature scaling
       const invTemp = 1.0 / temperature;
       for (let i = 0; i < scores.length; i++) {
         if (Number.isFinite(scores[i])) {
@@ -320,7 +370,6 @@
         }
       }
 
-      // 4. Urutkan kandidat valid (bukan -Infinity / NaN) untuk Top-K & Top-P
       const candidates = [];
       for (let i = 0; i < scores.length; i++) {
         if (Number.isFinite(scores[i])) {
@@ -343,7 +392,6 @@
         c.prob /= sumExp || 1e-12;
       }
 
-      // Nucleus (Top-P) filtering
       let cumulative = 0;
       const nucleus = [];
       for (const c of limited) {
@@ -352,7 +400,6 @@
         if (cumulative >= topP) break;
       }
 
-      // Renormalize & sample
       const r = Math.random() * cumulative;
       let acc = 0;
       for (const c of nucleus) {
@@ -372,19 +419,16 @@
 
       const maxNewTokens = options.maxNewTokens ?? 64;
       const minTokens = options.minTokens ?? 4;
+      const asciiOnly = options.asciiOnly !== false;
       const onToken = typeof options.onToken === 'function' ? options.onToken : null;
       const specialIds = this.tokenizer.specialIds || {};
       const eosId = specialIds['<|eos|>'];
       const stopOnEos = options.stopOnEos !== false;
 
-      // Blokir semua special token selain <|eos|> agar output tidak pernah kosong
-      const baseBannedIds = Object.entries(specialIds)
-        .filter(([tok, id]) => tok !== '<|eos|>' && Number.isInteger(id))
-        .map(([, id]) => id);
+      const baseBannedIds = this.getBannedTokenIds(asciiOnly);
 
       this.resetCache();
 
-      // Prefill prompt tokens ke KV-Cache
       const promptIds = this.tokenizer.encode(promptText, { addBos: true });
       const maxPrefill = Math.min(promptIds.length, this.config.maxSeqLen - 2);
       let logits = null;
@@ -393,7 +437,6 @@
         logits = this.forward(promptIds[pos], pos);
       }
 
-      // Decode token demi token
       const generatedIds = [];
       const startPos = maxPrefill;
 
@@ -401,7 +444,6 @@
         const pos = startPos + step;
         if (pos >= this.config.maxSeqLen) break;
 
-        // Larang <|eos|> selama jumlah token belum mencapai minTokens
         const stepBannedIds =
           step < minTokens && Number.isInteger(eosId)
             ? [...baseBannedIds, eosId]
