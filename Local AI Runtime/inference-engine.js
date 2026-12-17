@@ -329,7 +329,7 @@
       const temperature = options.temperature ?? 0;
       const topK = options.topK ?? 40;
       const topP = options.topP ?? 0.92;
-      const repetitionPenalty = options.repetitionPenalty ?? 1.12;
+      const repetitionPenalty = options.repetitionPenalty ?? 1.0;
       const bannedIds = options.bannedIds || null;
 
       const scores = Float32Array.from(logits);
