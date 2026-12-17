@@ -1,15 +1,27 @@
 /**
  * DuckGPT — Local AI Runtime: Local Fine-Tuning & Training Engine
  * File: Local AI Runtime/training-engine.js
- * Algoritma: Forward -> Cross-Entropy Loss -> Backpropagation -> AdamW Optimizer
+ * Algoritma: Forward -> Cross-Entropy Loss -> Backprop (LM Head + Embedding + FinalNorm) -> AdamW
  */
 (function (global) {
   'use strict';
 
   function clipGrad(val, maxNorm = 1.0) {
+    if (!Number.isFinite(val)) return 0;
     if (val > maxNorm) return maxNorm;
     if (val < -maxNorm) return -maxNorm;
     return val;
+  }
+
+  function shuffleArray(arr) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
   }
 
   class TrainingEngine {
@@ -22,11 +34,11 @@
       this.weights = inferenceEngine.weights;
       this.tokenizer = inferenceEngine.tokenizer;
 
-      this.lr = options.learningRate ?? 3e-3;
+      this.lr = options.learningRate ?? 1.2e-2;
       this.beta1 = options.beta1 ?? 0.9;
       this.beta2 = options.beta2 ?? 0.999;
       this.eps = options.eps ?? 1e-8;
-      this.weightDecay = options.weightDecay ?? 0.01;
+      this.weightDecay = options.weightDecay ?? 0.005;
       this.stepCount = 0;
 
       // AdamW state (m = first moment, v = second moment)
@@ -34,7 +46,7 @@
     }
 
     _getAdamBuffers(key, size) {
-      if (!this.adamState.has(key)) {
+      if (!this.adamState.has(key) || this.adamState.get(key).m.length !== size) {
         this.adamState.set(key, {
           m: new Float32Array(size),
           v: new Float32Array(size)
@@ -60,15 +72,11 @@
         const mHat = m[i] / bc1;
         const vHat = v[i] / bc2;
 
-        // AdamW decoupled weight decay
         param[i] -= lr * (mHat / (Math.sqrt(vHat) + this.eps) + wd * param[i]);
         grad[i] = 0;
       }
     }
 
-    /**
-     * Hitung Cross-Entropy Loss & gradien softmax (probs - one_hot(target))
-     */
     _computeLossAndLogitsGrad(logits, targetId, dLogits) {
       const n = logits.length;
       let maxVal = -Infinity;
@@ -97,9 +105,6 @@
       return loss;
     }
 
-    /**
-     * Satu langkah pelatihan pada 1 pasangan teks/sequence token IDs
-     */
     trainSequence(tokenIds, lr = this.lr) {
       if (!Array.isArray(tokenIds) || tokenIds.length < 2) {
         return { loss: 0, steps: 0 };
@@ -123,16 +128,13 @@
         const inputId = tokenIds[pos];
         const targetId = tokenIds[pos + 1];
 
-        // 1. Forward pass (mengisi engine.state.x dan engine.state.logits)
         const logits = this.engine.forward(inputId, pos);
         const hiddenX = this.engine.state.x;
 
-        // 2. Cross-Entropy Loss & gradient pada logits
         const loss = this._computeLossAndLogitsGrad(logits, targetId, dLogits);
         totalLoss += loss;
         count++;
 
-        // 3. Backprop ke LM Head: dL/dW = dLogits * x^T, dL/dx = W^T * dLogits
         dx.fill(0);
         for (let r = 0; r < vocabSize; r++) {
           const dl = dLogits[r];
@@ -144,7 +146,6 @@
           }
         }
 
-        // 4. Backprop ke Final RMSNorm weight & Token Embedding
         const embOff = Math.max(0, Math.min(vocabSize - 1, inputId)) * dim;
         for (let c = 0; c < dim; c++) {
           dFinalNorm[c] += dx[c] * hiddenX[c];
@@ -154,13 +155,11 @@
 
       if (count === 0) return { loss: 0, steps: 0 };
 
-      // Rata-ratakan gradien terhadap panjang sequence
       const invCount = 1.0 / count;
       for (let i = 0; i < dLmHead.length; i++) dLmHead[i] *= invCount;
       for (let i = 0; i < dTokenEmb.length; i++) dTokenEmb[i] *= invCount;
       for (let i = 0; i < dFinalNorm.length; i++) dFinalNorm[i] *= invCount;
 
-      // 5. Update bobot dengan AdamW
       this.stepCount++;
       this._adamWUpdate('lmHead', w.lmHead, dLmHead, lr);
       this._adamWUpdate('tokenEmbedding', w.tokenEmbedding, dTokenEmb, lr);
@@ -172,9 +171,6 @@
       };
     }
 
-    /**
-     * Latih model dari array string dataset (chat / korpus)
-     */
     async trainEpoch(texts, options = {}) {
       if (!this.tokenizer) {
         throw new Error('[TrainingEngine] Tokenizer belum terpasang di InferenceEngine.');
@@ -182,28 +178,29 @@
 
       const epochs = options.epochs ?? 1;
       const lr = options.learningRate ?? this.lr;
+      const shuffle = options.shuffle !== false;
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
       const history = [];
 
+      const cleanTexts = texts.map((t) => String(t || '').trim()).filter(Boolean);
+
       for (let ep = 0; ep < epochs; ep++) {
+        const batch = shuffle ? shuffleArray(cleanTexts) : cleanTexts;
         let epLoss = 0;
         let samples = 0;
 
-        for (let i = 0; i < texts.length; i++) {
-          const text = String(texts[i] || '').trim();
-          if (!text) continue;
-
-          const ids = this.tokenizer.encode(text, { addBos: true, addEos: true });
+        for (let i = 0; i < batch.length; i++) {
+          const ids = this.tokenizer.encode(batch[i], { addBos: true, addEos: true });
           const res = this.trainSequence(ids, lr);
           epLoss += res.loss;
           samples++;
 
-          if (onProgress && (i % 5 === 0 || i === texts.length - 1)) {
+          if (onProgress && (i % 5 === 0 || i === batch.length - 1)) {
             onProgress({
               epoch: ep + 1,
               totalEpochs: epochs,
               sample: i + 1,
-              totalSamples: texts.length,
+              totalSamples: batch.length,
               loss: Number((epLoss / samples).toFixed(4))
             });
             await new Promise((r) => setTimeout(r, 0));
@@ -223,9 +220,6 @@
       };
     }
 
-    /**
-     * Ekspor bobot terlatih ke JSON agar bisa disimpan ke IndexedDB / weights/
-     */
     exportWeightsJSON() {
       const serialize = (arr) => Array.from(arr);
       return {
