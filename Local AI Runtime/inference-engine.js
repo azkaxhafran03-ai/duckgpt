@@ -62,7 +62,6 @@
   }
 
   function randNormal(seedObj) {
-    // Deterministic Box-Muller PRNG (LCG) untuk inisialisasi bobot stabil
     const nextRand = () => {
       seedObj.s = (Math.imul(seedObj.s, 1664525) + 1013904223) >>> 0;
       return (seedObj.s + 1) / 4294967297;
@@ -162,7 +161,6 @@
         values: Array.from({ length: nLayers }, () => new Float32Array(maxSeqLen * dim)),
         length: 0
       };
-      // Buffer kerja agar bebas alokasi GC di tiap token
       this.state = {
         x: createTensor(dim),
         xb: createTensor(dim),
@@ -221,7 +219,6 @@
         for (let h = 0; h < nHeads; h++) {
           const hOffset = h * headDim;
 
-          // Skor Q . K^T untuk t = 0..pos (causal mask)
           for (let t = 0; t <= pos; t++) {
             const kBase = t * dim + hOffset;
             let score = 0;
@@ -233,7 +230,6 @@
 
           softmax(s.att, 0, pos + 1);
 
-          // Weighted sum of V
           for (let t = 0; t <= pos; t++) {
             const a = s.att[t];
             const vBase = t * dim + hOffset;
@@ -273,21 +269,31 @@
     }
 
     /**
-     * Sampling Token: Repetition Penalty -> Temperature -> Top-K -> Top-P (Nucleus)
+     * Sampling Token: Ban Special Tokens -> Repetition Penalty -> Temperature -> Top-K -> Top-P (Nucleus)
      */
     sampleNextToken(logits, generatedIds = [], options = {}) {
       const temperature = options.temperature ?? 0.8;
       const topK = options.topK ?? 40;
       const topP = options.topP ?? 0.92;
       const repetitionPenalty = options.repetitionPenalty ?? 1.12;
+      const bannedIds = options.bannedIds || null;
 
       const scores = Float32Array.from(logits);
+
+      // 0. Blokir token yang tidak boleh muncul (special tokens, dll.)
+      if (bannedIds && bannedIds.length > 0) {
+        for (const id of bannedIds) {
+          if (id >= 0 && id < scores.length) {
+            scores[id] = -Infinity;
+          }
+        }
+      }
 
       // 1. Repetition Penalty
       if (repetitionPenalty > 1.0 && generatedIds.length > 0) {
         const recent = new Set(generatedIds.slice(-32));
         for (const id of recent) {
-          if (id >= 0 && id < scores.length) {
+          if (id >= 0 && id < scores.length && Number.isFinite(scores[id])) {
             scores[id] = scores[id] > 0 ? scores[id] / repetitionPenalty : scores[id] * repetitionPenalty;
           }
         }
@@ -295,7 +301,7 @@
 
       // 2. Greedy decoding jika temperature <= 0
       if (temperature <= 0) {
-        let bestId = 0;
+        let bestId = -1;
         let bestVal = -Infinity;
         for (let i = 0; i < scores.length; i++) {
           if (scores[i] > bestVal) {
@@ -303,20 +309,28 @@
             bestId = i;
           }
         }
-        return bestId;
+        return bestId >= 0 ? bestId : 0;
       }
 
       // 3. Temperature scaling
       const invTemp = 1.0 / temperature;
       for (let i = 0; i < scores.length; i++) {
-        scores[i] *= invTemp;
+        if (Number.isFinite(scores[i])) {
+          scores[i] *= invTemp;
+        }
       }
 
-      // 4. Urutkan kandidat untuk Top-K & Top-P
-      const candidates = Array.from({ length: scores.length }, (_, i) => ({
-        id: i,
-        logit: scores[i]
-      })).sort((a, b) => b.logit - a.logit);
+      // 4. Urutkan kandidat valid (bukan -Infinity / NaN) untuk Top-K & Top-P
+      const candidates = [];
+      for (let i = 0; i < scores.length; i++) {
+        if (Number.isFinite(scores[i])) {
+          candidates.push({ id: i, logit: scores[i] });
+        }
+      }
+
+      if (candidates.length === 0) return 0;
+
+      candidates.sort((a, b) => b.logit - a.logit);
 
       const limited = candidates.slice(0, Math.max(1, Math.min(topK, candidates.length)));
       const maxLogit = limited[0].logit;
@@ -357,9 +371,16 @@
       }
 
       const maxNewTokens = options.maxNewTokens ?? 64;
+      const minTokens = options.minTokens ?? 4;
       const onToken = typeof options.onToken === 'function' ? options.onToken : null;
-      const eosId = this.tokenizer.specialIds['<|eos|>'];
+      const specialIds = this.tokenizer.specialIds || {};
+      const eosId = specialIds['<|eos|>'];
       const stopOnEos = options.stopOnEos !== false;
+
+      // Blokir semua special token selain <|eos|> agar output tidak pernah kosong
+      const baseBannedIds = Object.entries(specialIds)
+        .filter(([tok, id]) => tok !== '<|eos|>' && Number.isInteger(id))
+        .map(([, id]) => id);
 
       this.resetCache();
 
@@ -380,8 +401,18 @@
         const pos = startPos + step;
         if (pos >= this.config.maxSeqLen) break;
 
-        const nextId = this.sampleNextToken(logits, generatedIds, options);
-        if (stopOnEos && nextId === eosId) break;
+        // Larang <|eos|> selama jumlah token belum mencapai minTokens
+        const stepBannedIds =
+          step < minTokens && Number.isInteger(eosId)
+            ? [...baseBannedIds, eosId]
+            : baseBannedIds;
+
+        const nextId = this.sampleNextToken(logits, generatedIds, {
+          ...options,
+          bannedIds: stepBannedIds
+        });
+
+        if (stopOnEos && step >= minTokens && nextId === eosId) break;
 
         generatedIds.push(nextId);
 
@@ -389,7 +420,6 @@
           const piece = this.tokenizer.decode([nextId], { skipSpecial: true });
           const fullText = this.tokenizer.decode(generatedIds, { skipSpecial: true });
           onToken({ tokenId: nextId, piece, text: fullText, step: step + 1 });
-          // Beri jeda microtask agar UI browser tetap mulus saat streaming
           await new Promise((r) => setTimeout(r, 0));
         }
 
@@ -405,14 +435,3 @@
 
     async generate(promptText, options = {}) {
       return this.streamGenerate(promptText, options);
-    }
-  }
-
-  global.DuckInference = {
-    InferenceEngine,
-    createRandomWeights,
-    rmsNorm,
-    softmax,
-    silu
-  };
-})(typeof window !== 'undefined' ? window : globalThis);
