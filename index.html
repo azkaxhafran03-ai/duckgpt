@@ -28,7 +28,7 @@
       overflow: hidden;
     }
 
-    /* LOGIN SCREEN */
+    /* OPERATOR LOCK SCREEN */
     .login-screen {
       position: fixed;
       inset: 0;
@@ -42,17 +42,30 @@
     .login-screen.hidden { display: none; }
     .login-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 28px 24px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .login-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-    .login-sub { font-size: 13px; color: var(--muted); margin-top: -10px; }
+    .maintenance-banner {
+      background: #070707;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #e5e5e5;
+      text-align: center;
+    }
+    .login-err {
+      font-size: 12px;
+      color: #ff6b6b;
+      min-height: 16px;
+    }
 
     /* APP SHELL */
     .app { display: flex; height: 100vh; width: 100vw; }
@@ -253,7 +266,7 @@
     .composer { max-width: 780px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
     .composer textarea { min-height: 44px; max-height: 140px; resize: none; }
 
-    /* PANEL VIEWS (Workspace, Agents, Settings) */
+    /* PANEL VIEWS */
     .panel-scroll { flex: 1; overflow-y: auto; padding: 20px; }
     .panel-container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
@@ -339,19 +352,26 @@
   </style>
 </head>
 <body>
-  <!-- LOGIN SCREEN -->
+  <!-- OPERATOR LOCK SCREEN -->
   <div class="login-screen" id="loginScreen">
     <form class="login-card" id="loginForm">
       <div class="brand">
         <span class="login-title">DuckGPT</span>
-        <span class="badge">Local + Cloud</span>
+        <span class="badge">Locked</span>
       </div>
-      <p class="login-sub">Masuk untuk membuka Chat Mode, Workspace, Training Studio, dan sinkronisasi Firestore milikmu sendiri.</p>
+      <div class="maintenance-banner">
+        Model sedang dilatih, harap tunggu.
+      </div>
       <div class="nav-section">
-        <label class="section-label" for="loginName">Nama Pengguna</label>
-        <input type="text" id="loginName" placeholder="Azka" required />
+        <label class="section-label" for="loginName">Nama Operator</label>
+        <input type="text" id="loginName" placeholder="Operator DuckGPT" value="Operator DuckGPT" required />
       </div>
-      <button type="submit" class="btn btn-primary">Masuk ke DuckGPT</button>
+      <div class="nav-section">
+        <label class="section-label" for="operatorPass">Password Operator DuckGPT</label>
+        <input type="password" id="operatorPass" placeholder="Masukkan password..." required autocomplete="off" />
+      </div>
+      <div class="login-err" id="loginErr"></div>
+      <button type="submit" class="btn btn-primary">Masuk sebagai Operator</button>
     </form>
   </div>
 
@@ -360,7 +380,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <span>DuckGPT</span>
-        <span class="badge" id="userBadge">Guest</span>
+        <span class="badge" id="userBadge">Operator</span>
       </div>
 
       <button class="btn btn-primary" id="newChatBtn">+ Chat Baru</button>
@@ -403,7 +423,7 @@
       <div class="sidebar-footer">
         <div id="runtimeStatus">Memuat...</div>
         <div id="modelSource">Bobot: - · Sync: Local</div>
-        <button class="btn" id="logoutBtn" style="padding:6px 10px;font-size:12px;">Keluar</button>
+        <button class="btn" id="logoutBtn" style="padding:6px 10px;font-size:12px;">Keluar (Kunci Lagi)</button>
       </div>
     </aside>
 
@@ -423,7 +443,7 @@
         <div class="messages" id="messages">
           <div class="empty-state" id="emptyState">
             <h2>DuckGPT Local Runtime</h2>
-            <p>Mulai percakapan, pilih level Thinking Engine, atau latih model lokalmu lewat Training Studio.</p>
+            <p>Mode Operator aktif. Mulai percakapan atau latih model lokalmu lewat Training Studio.</p>
           </div>
         </div>
         <div class="composer-wrap">
@@ -554,12 +574,12 @@
       </div>
       <div class="nav-section">
         <label class="section-label" for="trainDataset">Dataset Teks (1 baris = 1 contoh)</label>
-        <textarea id="trainDataset" rows="6" placeholder="halo apa kabar&#10;siapa kamu aku adalah duckgpt"></textarea>
+        <textarea id="trainDataset" rows="6" placeholder="halo -> halo juga aku modulelocal&#10;siapa kamu -> aku duckgpt lokal"></textarea>
       </div>
       <div class="row">
         <div class="nav-section">
           <label class="section-label" for="trainEpochs">Epochs</label>
-          <input type="number" id="trainEpochs" value="3" min="1" max="20" />
+          <input type="number" id="trainEpochs" value="6" min="1" max="50" />
         </div>
         <div class="nav-section">
           <label class="section-label" for="trainVocab">Target Vocab</label>
@@ -567,7 +587,7 @@
         </div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;">
-        <input type="checkbox" id="trainTokCheck" checked style="width:auto;" />
+        <input type="checkbox" id="trainTokCheck" style="width:auto;" />
         Latih ulang BPE Tokenizer
       </label>
       <div class="train-log" id="trainLog">Siap melatih model aktif.</div>
@@ -618,9 +638,11 @@
     (function () {
       const $ = (id) => document.getElementById(id);
       const STORE_USER = 'duckgpt_user';
+      const STORE_OPERATOR = 'duckgpt_operator_auth';
       const STORE_CHATS = 'duckgpt_chats_v2';
       const STORE_CONN = 'duckgpt_cloud_conn';
       const STORE_FB_CONFIG = 'duckgpt_firebase_config';
+      const OPERATOR_PASS = '123123123#';
 
       function getUserId() {
         const raw = (localStorage.getItem(STORE_USER) || 'guest').toLowerCase().trim();
@@ -631,15 +653,18 @@
         return `users/${getUserId()}/chats`;
       }
 
-      // Login
+      // Operator Lock Login
       const loginScreen = $('loginScreen');
       const loginForm = $('loginForm');
       const loginName = $('loginName');
+      const operatorPass = $('operatorPass');
+      const loginErr = $('loginErr');
       const userBadge = $('userBadge');
 
       function checkLogin() {
-        const user = localStorage.getItem(STORE_USER);
-        if (user) {
+        const isAuth = localStorage.getItem(STORE_OPERATOR) === 'ok';
+        const user = localStorage.getItem(STORE_USER) || 'Operator';
+        if (isAuth) {
           userBadge.textContent = user;
           loginScreen.classList.add('hidden');
         } else {
@@ -649,14 +674,24 @@
 
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const name = loginName.value.trim() || 'Azka';
+        const pass = operatorPass.value.trim();
+        if (pass !== OPERATOR_PASS) {
+          loginErr.textContent = 'Password salah. Hanya operator DuckGPT yang bisa masuk.';
+          operatorPass.value = '';
+          operatorPass.focus();
+          return;
+        }
+        loginErr.textContent = '';
+        const name = loginName.value.trim() || 'Operator DuckGPT';
         localStorage.setItem(STORE_USER, name);
+        localStorage.setItem(STORE_OPERATOR, 'ok');
+        operatorPass.value = '';
         checkLogin();
         await loadChats();
       });
 
       $('logoutBtn').addEventListener('click', () => {
-        localStorage.removeItem(STORE_USER);
+        localStorage.removeItem(STORE_OPERATOR);
         checkLogin();
       });
 
@@ -832,7 +867,7 @@
         wrap.className = `msg ${role}`;
         const roleEl = document.createElement('div');
         roleEl.className = 'msg-role';
-        roleEl.textContent = role === 'user' ? (localStorage.getItem(STORE_USER) || 'Kamu') : $('activeModelBadge').textContent;
+        roleEl.textContent = role === 'user' ? (localStorage.getItem(STORE_USER) || 'Operator') : $('activeModelBadge').textContent;
 
         const thinkEl = document.createElement('details');
         thinkEl.className = 'think-box';
@@ -857,7 +892,7 @@
         container.innerHTML = '';
         const chat = getActiveChat();
         if (!chat || !chat.messages.length) {
-          container.innerHTML = '<div class="empty-state" id="emptyState"><h2>DuckGPT Local Runtime</h2><p>Mulai percakapan, pilih level Thinking Engine, atau latih model lokalmu lewat Training Studio.</p></div>';
+          container.innerHTML = '<div class="empty-state" id="emptyState"><h2>DuckGPT Local Runtime</h2><p>Mode Operator aktif. Mulai percakapan atau latih model lokalmu lewat Training Studio.</p></div>';
           return;
         }
         chat.messages.forEach((m) => renderMessageEl(m.role, m.text, m.thinking || ''));
@@ -880,7 +915,6 @@
         $('modelSource').textContent = `${bobotPart} · Sync: ${syncLabel}`;
       }
 
-      // Runtime UI Helper
       function updateMetaUI(bundle) {
         if (!bundle) return;
         const name = bundle.info?.name || bundle.id;
@@ -896,7 +930,6 @@
         }
       }
 
-      // Load saved BYOF config into inputs
       function loadSavedFirebaseInputs() {
         try {
           const saved = JSON.parse(localStorage.getItem(STORE_FB_CONFIG) || 'null');
@@ -933,7 +966,7 @@
           syncMode = res.mode || 'local-fallback';
           updateSyncUI();
           if (res.mode === 'firestore') {
-            $('fbConnMsg').textContent = 'Terhubung ke Cloud Firestore milikmu ✓ (refresh halaman jika berpindah project Firebase).';
+            $('fbConnMsg').textContent = 'Terhubung ke Cloud Firestore milikmu ✓.';
             await loadChats();
           } else {
             $('fbConnMsg').textContent = `Mode lokal: ${res.error || res.message || 'cek kembali API Key / Project ID.'}`;
@@ -1058,7 +1091,6 @@
         }
       });
 
-      // Workspace Connections (Cloud Hub) & Terminal
       const savedConn = window.DuckAPIManager?.getConnection() || JSON.parse(localStorage.getItem(STORE_CONN) || '{}');
       if (savedConn.endpoint) $('cloudEndpoint').value = savedConn.endpoint;
       if (savedConn.apiKey) $('cloudApiKey').value = savedConn.apiKey;
@@ -1089,7 +1121,6 @@
         renderFileExplorer();
       });
 
-      // Settings
       $('clearHistoryBtn').addEventListener('click', async () => {
         const oldChats = [...chats];
         chats = [];
@@ -1105,7 +1136,6 @@
         alert('Cache IndexedDB dibersihkan. Refresh halaman untuk memuat ulang bobot.');
       });
 
-      // Training Modal
       $('openTrainBtn').addEventListener('click', () => {
         $('trainModal').classList.add('open');
         sidebar.classList.remove('open');
@@ -1114,13 +1144,13 @@
       $('startTrainBtn').addEventListener('click', async () => {
         const lines = $('trainDataset').value.split('\n').map((s) => s.trim()).filter(Boolean);
         if (!lines.length) {
-          $('trainLog').textContent = 'Isi minimal 1 baris teks dataset.';
+          $('trainLog').textContent = 'Isi minimal 1 baris dataset.';
           return;
         }
         $('startTrainBtn').disabled = true;
         try {
           const res = await window.DuckRuntimeBridge.trainAndSave(lines, {
-            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 3),
+            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 6),
             trainTokenizer: $('trainTokCheck').checked,
             targetVocabSize: Math.max(265, parseInt($('trainVocab').value, 10) || 384),
             onProgress: (p) => {

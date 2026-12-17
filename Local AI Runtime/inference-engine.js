@@ -435,3 +435,14 @@
 
     async generate(promptText, options = {}) {
       return this.streamGenerate(promptText, options);
+    }
+  }
+
+  global.DuckInference = {
+    InferenceEngine,
+    createRandomWeights,
+    rmsNorm,
+    softmax,
+    silu
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
