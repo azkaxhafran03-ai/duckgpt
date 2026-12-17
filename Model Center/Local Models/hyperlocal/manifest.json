@@ -1,0 +1,21 @@
+{
+  "id": "hyperlocal",
+  "name": "HyperLocal",
+  "version": "1.0.0",
+  "tier": "local",
+  "description": "Model lokal berkapasitas terbesar untuk konteks panjang, sintesis berat, dan orkestrasi agen.",
+  "weightsFile": "weights.json",
+  "seed": 404,
+  "architecture": {
+    "vocabSize": 265,
+    "dim": 96,
+    "nLayers": 4,
+    "nHeads": 6,
+    "hiddenDim": 256,
+    "maxSeqLen": 256
+  },
+  "training": {
+    "learningRate": 0.002,
+    "weightDecay": 0.015
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "version": "1.0.0",
+  "tier": "local",
+  "description": "Model lokal khusus pemrograman, debugging, dan analisis struktur kode.",
+  "weightsFile": "weights.json",
+  "seed": 303,
+  "architecture": {
+    "vocabSize": 265,
+    "dim": 64,
+    "nLayers": 4,
+    "nHeads": 4,
+    "hiddenDim": 192,
+    "maxSeqLen": 256
+  },
+  "training": {
+    "learningRate": 0.0025,
+    "weightDecay": 0.015
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "atomiclocal",
+  "name": "AtomicLocal",
+  "version": "1.0.0",
+  "tier": "local",
+  "description": "Model lokal seimbang untuk percakapan umum, analisis, dan penalaran terstruktur.",
+  "weightsFile": "weights.json",
+  "seed": 202,
+  "architecture": {
+    "vocabSize": 265,
+    "dim": 64,
+    "nLayers": 3,
+    "nHeads": 4,
+    "hiddenDim": 160,
+    "maxSeqLen": 192
+  },
+  "training": {
+    "learningRate": 0.003,
+    "weightDecay": 0.01
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "modulelocal",
+  "name": "ModuleLocal",
+  "version": "1.0.0",
+  "tier": "local",
+  "description": "Model lokal paling ringan dan cepat untuk respons singkat dan tugas harian.",
+  "weightsFile": "weights.json",
+  "seed": 101,
+  "architecture": {
+    "vocabSize": 265,
+    "dim": 48,
+    "nLayers": 2,
+    "nHeads": 4,
+    "hiddenDim": 96,
+    "maxSeqLen": 128
+  },
+  "training": {
+    "learningRate": 0.004,
+    "weightDecay": 0.01
+  }
+}

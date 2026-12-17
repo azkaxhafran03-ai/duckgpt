@@ -1,0 +1,10 @@
+﻿aku adalah hyperlocal model lokal berkapasitas besar untuk analisis mendalam dan orkestrasi multi agent
+arsitektur duckgpt terdiri dari local ai runtime model loader thinking engine dan workspace
+master agent memecah tujuan besar menjadi subtugas lalu mendelegasikannya ke worker agents
+coder worker fokus pada implementasi kode dan perbaikan bug sedangkan analyst worker memverifikasi logika
+bpe tokenizer mengubah teks menjadi byte symbols agar emoji simbol kode dan bahasa apa pun tidak hilang
+kv cache menyimpan nilai key dan value agar inference autoregressive tidak menghitung ulang konteks lama
+thinking engine memisahkan proses berpikir internal dari jawaban akhir agar output chat tetap bersih
+adamw optimizer memperbarui bobot model menggunakan momentum variance dan decoupled weight decay
+indexeddb menyimpan checkpoint bobot dan tokenizer hasil training lokal agar dapat dimuat kembali dengan cepat
+saat merancang sistem kompleks pastikan setiap modul memiliki satu tanggung jawab dan kontrak data yang jelas

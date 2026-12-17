@@ -1,0 +1,11 @@
+﻿const sum = (a, b) => a + b;
+function isEven(n) { return n % 2 === 0; }
+async function fetchJSON(url) { const res = await fetch(url); if (!res.ok) throw new Error(res.status); return res.json(); }
+document.getElementById('btn').addEventListener('click', () => console.log('clicked'));
+try { JSON.parse(raw); } catch (err) { console.error('JSON invalid:', err.message); }
+const unique = (arr) => [...new Set(arr)];
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+// debugging tips: selalu cek console error nama variabel tipe data dan urutan load script
+// cara mengatasi ReferenceError pastikan file script sudah dimuat sebelum fungsi dipanggil
+// cara mengatasi TypeError undefined cek apakah elemen dom atau properti objek benar benar ada
+// arsitektur bersih pisahkan data logika dan tampilan agar mudah diuji dan dirawat

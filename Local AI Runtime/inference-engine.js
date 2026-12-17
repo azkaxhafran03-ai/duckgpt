@@ -1,0 +1,418 @@
+/**
+ * DuckGPT — Local AI Runtime: Autoregressive Transformer Inference Engine
+ * File: Local AI Runtime/inference-engine.js
+ * Arsitektur: Embedding -> [RMSNorm -> Multi-Head Causal Attention (KV-Cache) -> SwiGLU MLP] x L -> RMSNorm -> LM Head -> Sampler
+ */
+(function (global) {
+  'use strict';
+
+  /* =========================================================================
+   * 1. TENSOR MATH HELPERS (Float32Array)
+   * ========================================================================= */
+  function createTensor(size, fill = 0) {
+    const arr = new Float32Array(size);
+    if (fill !== 0) arr.fill(fill);
+    return arr;
+  }
+
+  function matVecMul(mat, vec, out, rows, cols) {
+    for (let r = 0; r < rows; r++) {
+      let sum = 0;
+      const offset = r * cols;
+      for (let c = 0; c < cols; c++) {
+        sum += mat[offset + c] * vec[c];
+      }
+      out[r] = sum;
+    }
+    return out;
+  }
+
+  function rmsNorm(x, weight, out, eps = 1e-5) {
+    const n = x.length;
+    let ss = 0;
+    for (let i = 0; i < n; i++) {
+      ss += x[i] * x[i];
+    }
+    ss = 1.0 / Math.sqrt(ss / n + eps);
+    for (let i = 0; i < n; i++) {
+      out[i] = x[i] * ss * weight[i];
+    }
+    return out;
+  }
+
+  function silu(x) {
+    return x / (1.0 + Math.exp(-x));
+  }
+
+  function softmax(logits, start = 0, len = logits.length) {
+    let maxVal = -Infinity;
+    for (let i = start; i < start + len; i++) {
+      if (logits[i] > maxVal) maxVal = logits[i];
+    }
+    let sum = 0;
+    for (let i = start; i < start + len; i++) {
+      const e = Math.exp(logits[i] - maxVal);
+      logits[i] = e;
+      sum += e;
+    }
+    const invSum = 1.0 / (sum || 1e-12);
+    for (let i = start; i < start + len; i++) {
+      logits[i] *= invSum;
+    }
+  }
+
+  function randNormal(seedObj) {
+    // Deterministic Box-Muller PRNG (LCG) untuk inisialisasi bobot stabil
+    const nextRand = () => {
+      seedObj.s = (Math.imul(seedObj.s, 1664525) + 1013904223) >>> 0;
+      return (seedObj.s + 1) / 4294967297;
+    };
+    const u1 = nextRand();
+    const u2 = nextRand();
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+  }
+
+  /* =========================================================================
+   * 2. MODEL WEIGHT INITIALIZER (Xavier / Scaled Normal)
+   * ========================================================================= */
+  function createRandomWeights(config, seed = 42) {
+    const {
+      vocabSize = 512,
+      dim = 64,
+      nLayers = 2,
+      nHeads = 4,
+      hiddenDim = 128,
+      maxSeqLen = 256
+    } = config;
+
+    const rng = { s: seed >>> 0 };
+    const initMat = (size, scale) => {
+      const arr = new Float32Array(size);
+      for (let i = 0; i < size; i++) {
+        arr[i] = randNormal(rng) * scale;
+      }
+      return arr;
+    };
+
+    const embScale = 1.0 / Math.sqrt(dim);
+    const projScale = 1.0 / Math.sqrt(dim);
+    const mlpScale = 1.0 / Math.sqrt(hiddenDim);
+
+    const layers = [];
+    for (let l = 0; l < nLayers; l++) {
+      layers.push({
+        attnNorm: createTensor(dim, 1.0),
+        wq: initMat(dim * dim, projScale),
+        wk: initMat(dim * dim, projScale),
+        wv: initMat(dim * dim, projScale),
+        wo: initMat(dim * dim, projScale),
+        ffnNorm: createTensor(dim, 1.0),
+        w1: initMat(hiddenDim * dim, projScale), // gate
+        w2: initMat(dim * hiddenDim, mlpScale),  // down
+        w3: initMat(hiddenDim * dim, projScale)  // up
+      });
+    }
+
+    return {
+      config: { vocabSize, dim, nLayers, nHeads, hiddenDim, maxSeqLen },
+      tokenEmbedding: initMat(vocabSize * dim, embScale),
+      finalNorm: createTensor(dim, 1.0),
+      lmHead: initMat(vocabSize * dim, projScale),
+      layers
+    };
+  }
+
+  /* =========================================================================
+   * 3. AUTOREGRESSIVE TRANSFORMER ENGINE + KV-CACHE
+   * ========================================================================= */
+  class InferenceEngine {
+    constructor(modelData = {}) {
+      this.config = modelData.config || {
+        vocabSize: 512,
+        dim: 64,
+        nLayers: 2,
+        nHeads: 4,
+        hiddenDim: 128,
+        maxSeqLen: 256
+      };
+      this.weights = modelData.weights || createRandomWeights(this.config);
+      this.tokenizer = modelData.tokenizer || null;
+      this.resetCache();
+    }
+
+    attachTokenizer(tokenizer) {
+      this.tokenizer = tokenizer;
+      if (tokenizer && tokenizer.vocabSize !== this.config.vocabSize) {
+        this.config.vocabSize = tokenizer.vocabSize;
+      }
+      return this;
+    }
+
+    loadWeights(weights, config = null) {
+      if (config) this.config = { ...this.config, ...config };
+      this.weights = weights;
+      this.resetCache();
+      return this;
+    }
+
+    resetCache() {
+      const { nLayers, maxSeqLen, dim } = this.config;
+      this.kvCache = {
+        keys: Array.from({ length: nLayers }, () => new Float32Array(maxSeqLen * dim)),
+        values: Array.from({ length: nLayers }, () => new Float32Array(maxSeqLen * dim)),
+        length: 0
+      };
+      // Buffer kerja agar bebas alokasi GC di tiap token
+      this.state = {
+        x: createTensor(dim),
+        xb: createTensor(dim),
+        q: createTensor(dim),
+        k: createTensor(dim),
+        v: createTensor(dim),
+        att: createTensor(maxSeqLen),
+        attOut: createTensor(dim),
+        hb: createTensor(this.config.hiddenDim),
+        hb2: createTensor(this.config.hiddenDim),
+        logits: createTensor(this.config.vocabSize)
+      };
+    }
+
+    /**
+     * Forward pass untuk 1 token pada posisi `pos` (menggunakan KV-Cache)
+     */
+    forward(tokenId, pos) {
+      const { vocabSize, dim, nLayers, nHeads, hiddenDim, maxSeqLen } = this.config;
+      const headDim = dim / nHeads;
+      const w = this.weights;
+      const s = this.state;
+
+      if (pos >= maxSeqLen) {
+        pos = maxSeqLen - 1;
+      }
+
+      // 1. Token Embedding Lookup
+      const safeId = Math.max(0, Math.min(vocabSize - 1, tokenId));
+      const embOffset = safeId * dim;
+      for (let i = 0; i < dim; i++) {
+        s.x[i] = w.tokenEmbedding[embOffset + i];
+      }
+
+      // 2. Transformer Blocks
+      for (let l = 0; l < nLayers; l++) {
+        const layer = w.layers[l];
+
+        // Attention RMSNorm
+        rmsNorm(s.x, layer.attnNorm, s.xb);
+
+        // Q, K, V projections
+        matVecMul(layer.wq, s.xb, s.q, dim, dim);
+        matVecMul(layer.wk, s.xb, s.k, dim, dim);
+        matVecMul(layer.wv, s.xb, s.v, dim, dim);
+
+        // Simpan K & V ke KV-Cache pada posisi `pos`
+        const cacheOffset = pos * dim;
+        this.kvCache.keys[l].set(s.k, cacheOffset);
+        this.kvCache.values[l].set(s.v, cacheOffset);
+
+        // Multi-Head Causal Self-Attention
+        s.attOut.fill(0);
+        const scale = 1.0 / Math.sqrt(headDim);
+
+        for (let h = 0; h < nHeads; h++) {
+          const hOffset = h * headDim;
+
+          // Skor Q . K^T untuk t = 0..pos (causal mask)
+          for (let t = 0; t <= pos; t++) {
+            const kBase = t * dim + hOffset;
+            let score = 0;
+            for (let i = 0; i < headDim; i++) {
+              score += s.q[hOffset + i] * this.kvCache.keys[l][kBase + i];
+            }
+            s.att[t] = score * scale;
+          }
+
+          softmax(s.att, 0, pos + 1);
+
+          // Weighted sum of V
+          for (let t = 0; t <= pos; t++) {
+            const a = s.att[t];
+            const vBase = t * dim + hOffset;
+            for (let i = 0; i < headDim; i++) {
+              s.attOut[hOffset + i] += a * this.kvCache.values[l][vBase + i];
+            }
+          }
+        }
+
+        // Output Projection + Residual Connection
+        matVecMul(layer.wo, s.attOut, s.xb, dim, dim);
+        for (let i = 0; i < dim; i++) {
+          s.x[i] += s.xb[i];
+        }
+
+        // FFN RMSNorm + SwiGLU MLP
+        rmsNorm(s.x, layer.ffnNorm, s.xb);
+        matVecMul(layer.w1, s.xb, s.hb, hiddenDim, dim);
+        matVecMul(layer.w3, s.xb, s.hb2, hiddenDim, dim);
+
+        for (let i = 0; i < hiddenDim; i++) {
+          s.hb[i] = silu(s.hb[i]) * s.hb2[i];
+        }
+
+        matVecMul(layer.w2, s.hb, s.xb, dim, hiddenDim);
+        for (let i = 0; i < dim; i++) {
+          s.x[i] += s.xb[i];
+        }
+      }
+
+      // 3. Final RMSNorm & LM Head Projection
+      rmsNorm(s.x, w.finalNorm, s.x);
+      matVecMul(w.lmHead, s.x, s.logits, vocabSize, dim);
+
+      this.kvCache.length = pos + 1;
+      return s.logits;
+    }
+
+    /**
+     * Sampling Token: Repetition Penalty -> Temperature -> Top-K -> Top-P (Nucleus)
+     */
+    sampleNextToken(logits, generatedIds = [], options = {}) {
+      const temperature = options.temperature ?? 0.8;
+      const topK = options.topK ?? 40;
+      const topP = options.topP ?? 0.92;
+      const repetitionPenalty = options.repetitionPenalty ?? 1.12;
+
+      const scores = Float32Array.from(logits);
+
+      // 1. Repetition Penalty
+      if (repetitionPenalty > 1.0 && generatedIds.length > 0) {
+        const recent = new Set(generatedIds.slice(-32));
+        for (const id of recent) {
+          if (id >= 0 && id < scores.length) {
+            scores[id] = scores[id] > 0 ? scores[id] / repetitionPenalty : scores[id] * repetitionPenalty;
+          }
+        }
+      }
+
+      // 2. Greedy decoding jika temperature <= 0
+      if (temperature <= 0) {
+        let bestId = 0;
+        let bestVal = -Infinity;
+        for (let i = 0; i < scores.length; i++) {
+          if (scores[i] > bestVal) {
+            bestVal = scores[i];
+            bestId = i;
+          }
+        }
+        return bestId;
+      }
+
+      // 3. Temperature scaling
+      const invTemp = 1.0 / temperature;
+      for (let i = 0; i < scores.length; i++) {
+        scores[i] *= invTemp;
+      }
+
+      // 4. Urutkan kandidat untuk Top-K & Top-P
+      const candidates = Array.from({ length: scores.length }, (_, i) => ({
+        id: i,
+        logit: scores[i]
+      })).sort((a, b) => b.logit - a.logit);
+
+      const limited = candidates.slice(0, Math.max(1, Math.min(topK, candidates.length)));
+      const maxLogit = limited[0].logit;
+      let sumExp = 0;
+      for (const c of limited) {
+        c.prob = Math.exp(c.logit - maxLogit);
+        sumExp += c.prob;
+      }
+      for (const c of limited) {
+        c.prob /= sumExp || 1e-12;
+      }
+
+      // Nucleus (Top-P) filtering
+      let cumulative = 0;
+      const nucleus = [];
+      for (const c of limited) {
+        nucleus.push(c);
+        cumulative += c.prob;
+        if (cumulative >= topP) break;
+      }
+
+      // Renormalize & sample
+      const r = Math.random() * cumulative;
+      let acc = 0;
+      for (const c of nucleus) {
+        acc += c.prob;
+        if (r <= acc) return c.id;
+      }
+      return nucleus[0].id;
+    }
+
+    /**
+     * Autoregressive Streaming Generation
+     */
+    async streamGenerate(promptText, options = {}) {
+      if (!this.tokenizer) {
+        throw new Error('[InferenceEngine] Tokenizer belum terpasang.');
+      }
+
+      const maxNewTokens = options.maxNewTokens ?? 64;
+      const onToken = typeof options.onToken === 'function' ? options.onToken : null;
+      const eosId = this.tokenizer.specialIds['<|eos|>'];
+      const stopOnEos = options.stopOnEos !== false;
+
+      this.resetCache();
+
+      // Prefill prompt tokens ke KV-Cache
+      const promptIds = this.tokenizer.encode(promptText, { addBos: true });
+      const maxPrefill = Math.min(promptIds.length, this.config.maxSeqLen - 2);
+      let logits = null;
+
+      for (let pos = 0; pos < maxPrefill; pos++) {
+        logits = this.forward(promptIds[pos], pos);
+      }
+
+      // Decode token demi token
+      const generatedIds = [];
+      const startPos = maxPrefill;
+
+      for (let step = 0; step < maxNewTokens; step++) {
+        const pos = startPos + step;
+        if (pos >= this.config.maxSeqLen) break;
+
+        const nextId = this.sampleNextToken(logits, generatedIds, options);
+        if (stopOnEos && nextId === eosId) break;
+
+        generatedIds.push(nextId);
+
+        if (onToken) {
+          const piece = this.tokenizer.decode([nextId], { skipSpecial: true });
+          const fullText = this.tokenizer.decode(generatedIds, { skipSpecial: true });
+          onToken({ tokenId: nextId, piece, text: fullText, step: step + 1 });
+          // Beri jeda microtask agar UI browser tetap mulus saat streaming
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        logits = this.forward(nextId, pos);
+      }
+
+      return {
+        promptIds,
+        generatedIds,
+        text: this.tokenizer.decode(generatedIds, { skipSpecial: true })
+      };
+    }
+
+    async generate(promptText, options = {}) {
+      return this.streamGenerate(promptText, options);
+    }
+  }
+
+  global.DuckInference = {
+    InferenceEngine,
+    createRandomWeights,
+    rmsNorm,
+    softmax,
+    silu
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
