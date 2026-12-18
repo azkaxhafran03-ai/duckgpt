@@ -600,13 +600,13 @@
         <button class="btn" id="closeTrainBtn" style="padding:4px 10px;">✕</button>
       </div>
       <div class="nav-section">
-        <label class="section-label" for="trainDataset">Dataset Teks (1 baris = 1 contoh)</label>
+        <label class="section-label" for="trainDataset">Dataset Teks (1 baris = 1 contoh, auto-save)</label>
         <textarea id="trainDataset" rows="6" placeholder="halo -> halo juga aku modulelocal&#10;siapa kamu -> aku duckgpt lokal"></textarea>
       </div>
       <div class="row">
         <div class="nav-section">
           <label class="section-label" for="trainEpochs">Epochs</label>
-          <input type="number" id="trainEpochs" value="30" min="1" max="200" />
+          <input type="number" id="trainEpochs" value="35" min="1" max="200" />
         </div>
         <div class="nav-section">
           <label class="section-label" for="trainVocab">Target Vocab</label>
@@ -619,7 +619,10 @@
       </label>
 
       <div class="train-log" id="trainLog">Siap melatih model aktif.</div>
-      <button class="btn btn-primary" id="startTrainBtn">Mulai Training &amp; Simpan</button>
+      <div class="row">
+        <button class="btn btn-primary" id="startTrainBtn">Latih Model Aktif</button>
+        <button class="btn" id="startTrainAllBtn" type="button">Latih Semua Model (4 Model)</button>
+      </div>
 
       <!-- KONTROL INFERENCE: TEMPERATURE & REPETITION PENALTY -->
       <div class="control-box">
@@ -710,7 +713,15 @@
       const STORE_CONN = 'duckgpt_cloud_conn';
       const STORE_FB_CONFIG = 'duckgpt_firebase_config';
       const STORE_INFER = 'duckgpt_inference_settings';
+      const STORE_DATASET = 'duckgpt_master_dataset';
       const OPERATOR_PASS = '123123123#';
+
+      // --- AUTO-SAVE MASTER DATASET ---
+      const savedDataset = localStorage.getItem(STORE_DATASET);
+      if (savedDataset) $('trainDataset').value = savedDataset;
+      $('trainDataset').addEventListener('input', () => {
+        localStorage.setItem(STORE_DATASET, $('trainDataset').value);
+      });
 
       // --- INFERENCE SETTINGS (TEMPERATURE & REPETITION PENALTY) ---
       const elTemp = $('mlTemp');
@@ -732,7 +743,6 @@
         localStorage.setItem(STORE_INFER, JSON.stringify(s));
         window.moduleLocalSettings = s;
 
-        // Sinkron ke instance engine aktif jika tersedia
         const bundle = window.DuckModelLoader?.getActiveModel?.();
         const engine = bundle?.engine || window.inferenceEngine || window.localEngine || window.engine;
         if (engine) {
@@ -840,7 +850,6 @@
           }
           target.holder[target.key] = restored;
 
-          // Simpan otomatis ke IndexedDB jika API cache-db tersedia
           const bundle = target.bundle;
           if (bundle && window.DuckCacheDB) {
             if (typeof window.DuckCacheDB.saveModel === 'function') {
@@ -1363,16 +1372,20 @@
         sidebar.classList.remove('open');
       });
       $('closeTrainBtn').addEventListener('click', () => $('trainModal').classList.remove('open'));
+
+      // Training 1 model aktif
       $('startTrainBtn').addEventListener('click', async () => {
         const lines = $('trainDataset').value.split('\n').map((s) => s.trim()).filter(Boolean);
         if (!lines.length) {
           $('trainLog').textContent = 'Isi minimal 1 baris dataset.';
           return;
         }
+        localStorage.setItem(STORE_DATASET, $('trainDataset').value);
         $('startTrainBtn').disabled = true;
+        $('startTrainAllBtn').disabled = true;
         try {
           const res = await window.DuckRuntimeBridge.trainAndSave(lines, {
-            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 30),
+            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 35),
             trainTokenizer: $('trainTokCheck').checked,
             targetVocabSize: Math.max(265, parseInt($('trainVocab').value, 10) || 384),
             onProgress: (p) => {
@@ -1387,6 +1400,61 @@
           $('trainLog').textContent = `Gagal: ${err.message}`;
         } finally {
           $('startTrainBtn').disabled = false;
+          $('startTrainAllBtn').disabled = false;
+        }
+      });
+
+      // Batch Training: Latih semua 4 model secara berurutan
+      $('startTrainAllBtn').addEventListener('click', async () => {
+        const lines = $('trainDataset').value.split('\n').map((s) => s.trim()).filter(Boolean);
+        if (!lines.length) {
+          $('trainLog').textContent = 'Isi minimal 1 baris dataset.';
+          return;
+        }
+        localStorage.setItem(STORE_DATASET, $('trainDataset').value);
+
+        const allModels = ['modulelocal', 'atomiclocal', 'codex', 'hyperlocal'];
+        const epochs = Math.max(1, parseInt($('trainEpochs').value, 10) || 35);
+        const trainTokenizer = $('trainTokCheck').checked;
+        const targetVocabSize = Math.max(265, parseInt($('trainVocab').value, 10) || 384);
+        const originalModel = $('modelSelect').value;
+
+        $('startTrainBtn').disabled = true;
+        $('startTrainAllBtn').disabled = true;
+
+        try {
+          for (let i = 0; i < allModels.length; i++) {
+            const modelId = allModels[i];
+            $('trainLog').textContent = `[${i + 1}/${allModels.length}] Berpindah ke ${modelId}...`;
+            const bundle = await window.DuckRuntimeBridge.switchModel(modelId);
+            $('modelSelect').value = modelId;
+            updateMetaUI(bundle);
+
+            const res = await window.DuckRuntimeBridge.trainAndSave(lines, {
+              epochs,
+              trainTokenizer,
+              targetVocabSize,
+              onProgress: (p) => {
+                $('trainLog').textContent =
+                  `[${i + 1}/${allModels.length} ${modelId}] Epoch ${p.epoch}/${p.totalEpochs} — Loss: ${p.loss}`;
+              }
+            });
+
+            bundle.source = 'indexeddb';
+            updateMetaUI(bundle);
+            console.log(`[DuckGPT] ${modelId} selesai! Final Loss: ${res.finalLoss}`);
+          }
+
+          const backBundle = await window.DuckRuntimeBridge.switchModel(originalModel);
+          $('modelSelect').value = originalModel;
+          updateMetaUI(backBundle);
+
+          $('trainLog').textContent = 'Selesai! Ke-4 model sudah dilatih & tersimpan di IndexedDB.';
+        } catch (err) {
+          $('trainLog').textContent = `Gagal batch training: ${err.message}`;
+        } finally {
+          $('startTrainBtn').disabled = false;
+          $('startTrainAllBtn').disabled = false;
         }
       });
 
