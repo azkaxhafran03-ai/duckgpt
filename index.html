@@ -179,6 +179,13 @@
       outline: none;
     }
     select:focus, input:focus, textarea:focus { border-color: #555; }
+    input[type="range"] {
+      padding: 0;
+      border: none;
+      background: transparent;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
 
     .sidebar-footer {
       margin-top: auto;
@@ -320,7 +327,9 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -330,8 +339,8 @@
       gap: 12px;
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
-    .row { display: flex; gap: 8px; }
-    .row > * { flex: 1; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
     .train-log {
       font-family: ui-monospace, monospace;
       font-size: 12px;
@@ -341,6 +350,24 @@
       border-radius: 8px;
       padding: 8px 10px;
       min-height: 40px;
+    }
+    .control-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #d4d4d4;
+    }
+    .slider-hint {
+      font-size: 11px;
+      color: var(--muted);
     }
 
     @media (max-width: 768px) {
@@ -579,7 +606,7 @@
       <div class="row">
         <div class="nav-section">
           <label class="section-label" for="trainEpochs">Epochs</label>
-          <input type="number" id="trainEpochs" value="6" min="1" max="50" />
+          <input type="number" id="trainEpochs" value="30" min="1" max="200" />
         </div>
         <div class="nav-section">
           <label class="section-label" for="trainVocab">Target Vocab</label>
@@ -590,8 +617,48 @@
         <input type="checkbox" id="trainTokCheck" style="width:auto;" />
         Latih ulang BPE Tokenizer
       </label>
+
       <div class="train-log" id="trainLog">Siap melatih model aktif.</div>
       <button class="btn btn-primary" id="startTrainBtn">Mulai Training &amp; Simpan</button>
+
+      <!-- KONTROL INFERENCE: TEMPERATURE & REPETITION PENALTY -->
+      <div class="control-box">
+        <div class="section-label" style="padding:0;">Inference Controls (Tersimpan Otomatis)</div>
+
+        <div class="nav-section">
+          <div class="slider-label">
+            <label for="mlTemp">Temperature</label>
+            <strong id="mlTempVal">0.00</strong>
+          </div>
+          <input type="range" id="mlTemp" min="0" max="1.5" step="0.05" value="0" />
+          <div class="slider-hint">0.00 = konsisten (greedy) • 0.30–0.40 = mulai bervariasi</div>
+        </div>
+
+        <div class="nav-section">
+          <div class="slider-label">
+            <label for="mlRep">Repetition Penalty</label>
+            <strong id="mlRepVal">1.00</strong>
+          </div>
+          <input type="range" id="mlRep" min="1.0" max="1.5" step="0.02" value="1.0" />
+          <div class="slider-hint">1.00 = nonaktif (disarankan agar huruf berulang tidak kepotong)</div>
+        </div>
+
+        <div class="row">
+          <button type="button" class="btn" id="btnPresetGreedy" style="font-size:12px;padding:7px 10px;">Preset Konsisten (0 / 1.0)</button>
+          <button type="button" class="btn" id="btnPresetVariasi" style="font-size:12px;padding:7px 10px;">Preset Variasi (0.35 / 1.0)</button>
+        </div>
+      </div>
+
+      <!-- EXPORT / IMPORT CHECKPOINT WEIGHTS.JSON -->
+      <div class="control-box">
+        <div class="section-label" style="padding:0;">Checkpoint Weights (weights.json)</div>
+        <div class="row">
+          <button type="button" class="btn" id="btnExportWeights">Export weights.json</button>
+          <button type="button" class="btn" id="btnImportWeights">Import weights.json</button>
+          <input type="file" id="inputImportWeights" accept=".json" style="display:none" />
+        </div>
+        <div class="train-log" id="weightsStatus" style="min-height:34px;">Belum ada aktivitas export/import.</div>
+      </div>
     </div>
   </div>
 
@@ -642,7 +709,156 @@
       const STORE_CHATS = 'duckgpt_chats_v2';
       const STORE_CONN = 'duckgpt_cloud_conn';
       const STORE_FB_CONFIG = 'duckgpt_firebase_config';
+      const STORE_INFER = 'duckgpt_inference_settings';
       const OPERATOR_PASS = '123123123#';
+
+      // --- INFERENCE SETTINGS (TEMPERATURE & REPETITION PENALTY) ---
+      const elTemp = $('mlTemp');
+      const elTempVal = $('mlTempVal');
+      const elRep = $('mlRep');
+      const elRepVal = $('mlRepVal');
+
+      function getInferenceSettings() {
+        return {
+          temperature: parseFloat(elTemp.value),
+          repetitionPenalty: parseFloat(elRep.value)
+        };
+      }
+
+      function applyInferenceSettings() {
+        const s = getInferenceSettings();
+        elTempVal.textContent = s.temperature.toFixed(2);
+        elRepVal.textContent = s.repetitionPenalty.toFixed(2);
+        localStorage.setItem(STORE_INFER, JSON.stringify(s));
+        window.moduleLocalSettings = s;
+
+        // Sinkron ke instance engine aktif jika tersedia
+        const bundle = window.DuckModelLoader?.getActiveModel?.();
+        const engine = bundle?.engine || window.inferenceEngine || window.localEngine || window.engine;
+        if (engine) {
+          engine.defaultTemperature = s.temperature;
+          engine.defaultRepetitionPenalty = s.repetitionPenalty;
+        }
+      }
+
+      try {
+        const savedInfer = JSON.parse(localStorage.getItem(STORE_INFER) || '{}');
+        if (typeof savedInfer.temperature === 'number') elTemp.value = savedInfer.temperature;
+        if (typeof savedInfer.repetitionPenalty === 'number') elRep.value = savedInfer.repetitionPenalty;
+      } catch {
+        // ignore
+      }
+
+      elTemp.addEventListener('input', applyInferenceSettings);
+      elRep.addEventListener('input', applyInferenceSettings);
+
+      $('btnPresetGreedy').addEventListener('click', () => {
+        elTemp.value = '0';
+        elRep.value = '1.0';
+        applyInferenceSettings();
+        $('weightsStatus').textContent = 'Preset diterapkan: Temperature 0.00, Repetition Penalty 1.00.';
+      });
+
+      $('btnPresetVariasi').addEventListener('click', () => {
+        elTemp.value = '0.35';
+        elRep.value = '1.0';
+        applyInferenceSettings();
+        $('weightsStatus').textContent = 'Preset diterapkan: Temperature 0.35, Repetition Penalty 1.00.';
+      });
+
+      // --- SERIALIZE / DESERIALIZE WEIGHTS (Float32Array <-> JSON) ---
+      const serializeWeights = (val) => {
+        if (ArrayBuffer.isView(val)) {
+          return { __type: val.constructor.name, data: Array.from(val) };
+        }
+        if (Array.isArray(val)) return val.map(serializeWeights);
+        if (val && typeof val === 'object') {
+          const out = {};
+          for (const k of Object.keys(val)) out[k] = serializeWeights(val[k]);
+          return out;
+        }
+        return val;
+      };
+
+      const deserializeWeights = (val) => {
+        if (val && typeof val === 'object' && val.__type && Array.isArray(val.data)) {
+          const TypedArr = globalThis[val.__type];
+          return TypedArr ? new TypedArr(val.data) : val.data;
+        }
+        if (Array.isArray(val)) return val.map(deserializeWeights);
+        if (val && typeof val === 'object') {
+          const out = {};
+          for (const k of Object.keys(val)) out[k] = deserializeWeights(val[k]);
+          return out;
+        }
+        return val;
+      };
+
+      function getActiveWeightsTarget() {
+        const bundle = window.DuckModelLoader?.getActiveModel?.();
+        if (bundle?.weights) return { holder: bundle, key: 'weights', bundle };
+        if (bundle?.engine?.weights) return { holder: bundle.engine, key: 'weights', bundle };
+        if (bundle?.model?.weights) return { holder: bundle.model, key: 'weights', bundle };
+        const globalEngine = window.inferenceEngine || window.localEngine || window.engine;
+        if (globalEngine?.weights) return { holder: globalEngine, key: 'weights', bundle };
+        return null;
+      }
+
+      $('btnExportWeights').addEventListener('click', () => {
+        const target = getActiveWeightsTarget();
+        if (!target) {
+          $('weightsStatus').textContent = 'Gagal: bobot model aktif belum ditemukan.';
+          return;
+        }
+        try {
+          const payload = serializeWeights(target.holder[target.key]);
+          const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'weights.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          $('weightsStatus').textContent = `Berhasil export weights.json (${(blob.size / 1024).toFixed(1)} KB).`;
+        } catch (err) {
+          $('weightsStatus').textContent = `Error export: ${err.message}`;
+        }
+      });
+
+      $('btnImportWeights').addEventListener('click', () => $('inputImportWeights').click());
+
+      $('inputImportWeights').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const raw = JSON.parse(await file.text());
+          const restored = deserializeWeights(raw);
+          const target = getActiveWeightsTarget();
+          if (!target) {
+            window.pendingImportedWeights = restored;
+            $('weightsStatus').textContent = `File "${file.name}" terbaca, tapi target bobot belum siap.`;
+            return;
+          }
+          target.holder[target.key] = restored;
+
+          // Simpan otomatis ke IndexedDB jika API cache-db tersedia
+          const bundle = target.bundle;
+          if (bundle && window.DuckCacheDB) {
+            if (typeof window.DuckCacheDB.saveModel === 'function') {
+              await window.DuckCacheDB.saveModel(bundle.id, restored, bundle.tokenizer?.export?.() || bundle.tokenizer);
+            } else if (typeof window.DuckCacheDB.saveWeights === 'function') {
+              await window.DuckCacheDB.saveWeights(bundle.id, restored);
+            }
+            bundle.source = 'imported';
+            updateMetaUI(bundle);
+          }
+
+          $('weightsStatus').textContent = `Checkpoint "${file.name}" berhasil dimuat!`;
+        } catch (err) {
+          $('weightsStatus').textContent = `Gagal import "${file.name}": ${err.message}`;
+        } finally {
+          e.target.value = '';
+        }
+      });
 
       function getUserId() {
         const raw = (localStorage.getItem(STORE_USER) || 'guest').toLowerCase().trim();
@@ -928,6 +1144,7 @@
           $('thinkingSelect').value = think;
           $('activeThinkingBadge').textContent = think.charAt(0).toUpperCase() + think.slice(1);
         }
+        applyInferenceSettings();
       }
 
       function loadSavedFirebaseInputs() {
@@ -991,6 +1208,7 @@
       });
 
       async function bootApp() {
+        applyInferenceSettings();
         loadSavedFirebaseInputs();
 
         if (window.DuckFirebaseManager) {
@@ -1062,8 +1280,12 @@
         renderMessageEl('user', prompt);
         const aiUI = renderMessageEl('assistant', '...');
 
+        const inferSettings = getInferenceSettings();
+
         try {
           const res = await window.DuckRuntimeBridge.ask(prompt, {
+            temperature: inferSettings.temperature,
+            repetitionPenalty: inferSettings.repetitionPenalty,
             onThinkToken: (ev) => {
               aiUI.thinkEl.style.display = 'block';
               aiUI.thinkPre.textContent = ev.text || '';
@@ -1150,7 +1372,7 @@
         $('startTrainBtn').disabled = true;
         try {
           const res = await window.DuckRuntimeBridge.trainAndSave(lines, {
-            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 6),
+            epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 30),
             trainTokenizer: $('trainTokCheck').checked,
             targetVocabSize: Math.max(265, parseInt($('trainVocab').value, 10) || 384),
             onProgress: (p) => {
