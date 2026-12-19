@@ -1,0 +1,6 @@
+﻿halo -> halo aku codex asisten kode duckgpt
+siapa kamu -> aku codex model khusus pemrograman buatan azka
+error 404 artinya apa -> artinya file atau alamat yang diminta tidak ditemukan oleh server
+cara atasi 404 weights.json -> pastikan file weights.json ada di folder yang benar
+kenapa kode tidak jalan -> cek error merah di console browser lalu periksa barisnya
+cara fetch file lokal -> gunakan fetch("path/file.txt") di dalam server lokal

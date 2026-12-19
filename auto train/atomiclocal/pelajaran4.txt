@@ -1,0 +1,5 @@
+﻿apa itu loss -> loss adalah angka error yang makin kecil saat model makin pintar
+apa itu temperature -> temperature mengatur seberapa acak atau konsisten jawaban model
+temperature 0 itu apa -> temperature 0 membuat jawaban model selalu konsisten atau greedy
+apa itu indexeddb -> indexeddb adalah penyimpanan lokal besar di dalam browser
+apa itu checkpoint -> checkpoint adalah file cadangan bobot model seperti weights.json

@@ -327,7 +327,7 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       max-height: 92vh;
       overflow-y: auto;
       background: var(--surface);
@@ -350,6 +350,7 @@
       border-radius: 8px;
       padding: 8px 10px;
       min-height: 40px;
+      white-space: pre-wrap;
     }
     .control-box {
       border-top: 1px solid var(--border);
@@ -599,13 +600,14 @@
         <span>Training Studio — <span id="trainModelName">ModuleLocal</span></span>
         <button class="btn" id="closeTrainBtn" style="padding:4px 10px;">✕</button>
       </div>
+
       <div class="nav-section">
-        <label class="section-label" for="trainDataset">Dataset Teks (1 baris = 1 contoh, auto-save)</label>
-        <textarea id="trainDataset" rows="6" placeholder="halo -> halo juga aku modulelocal&#10;siapa kamu -> aku duckgpt lokal"></textarea>
+        <label class="section-label" for="trainDataset">Dataset Manual (1 baris = 1 contoh, auto-save)</label>
+        <textarea id="trainDataset" rows="5" placeholder="halo -> halo juga aku modulelocal&#10;siapa kamu -> aku duckgpt lokal"></textarea>
       </div>
       <div class="row">
         <div class="nav-section">
-          <label class="section-label" for="trainEpochs">Epochs</label>
+          <label class="section-label" for="trainEpochs">Epochs (Manual)</label>
           <input type="number" id="trainEpochs" value="35" min="1" max="200" />
         </div>
         <div class="nav-section">
@@ -622,6 +624,28 @@
       <div class="row">
         <button class="btn btn-primary" id="startTrainBtn">Latih Model Aktif</button>
         <button class="btn" id="startTrainAllBtn" type="button">Latih Semua Model (4 Model)</button>
+      </div>
+
+      <!-- AUTO-TRAINER 5 LAPIS (TRAIN -> TEST -> RETRY) -->
+      <div class="control-box">
+        <div class="section-label" style="padding:0;">Auto-Trainer 5 Lapis (auto train/&lt;model&gt;/pelajaran1–5.txt)</div>
+        <div class="slider-hint">Urutan otomatis: modulelocal → atomiclocal → codex → hyperlocal (dengan cumulative replay).</div>
+        <div class="row">
+          <div class="nav-section">
+            <label class="section-label" for="autoRounds">Maks Ronde / Lapis</label>
+            <input type="number" id="autoRounds" value="6" min="1" max="30" />
+          </div>
+          <div class="nav-section">
+            <label class="section-label" for="autoEpochs">Epoch / Ronde</label>
+            <input type="number" id="autoEpochs" value="15" min="1" max="100" />
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="autoTrainActiveBtn">Auto-Train Model Aktif (5 Lapis)</button>
+          <button type="button" class="btn" id="autoTrainAllBtn">Auto-Train Semua (4×5 Lapis)</button>
+        </div>
+        <button type="button" class="btn" id="autoStopBtn" disabled>Stop Auto-Trainer</button>
+        <div class="train-log" id="autoEvalLog" style="max-height:160px;overflow-y:auto;">Siap menjalankan auto-train 5 lapis.</div>
       </div>
 
       <!-- KONTROL INFERENCE: TEMPERATURE & REPETITION PENALTY -->
@@ -715,6 +739,8 @@
       const STORE_INFER = 'duckgpt_inference_settings';
       const STORE_DATASET = 'duckgpt_master_dataset';
       const OPERATOR_PASS = '123123123#';
+      const MODEL_ORDER = ['modulelocal', 'atomiclocal', 'codex', 'hyperlocal'];
+      const TOTAL_LESSONS = 5;
 
       // --- AUTO-SAVE MASTER DATASET ---
       const savedDataset = localStorage.getItem(STORE_DATASET);
@@ -1373,7 +1399,14 @@
       });
       $('closeTrainBtn').addEventListener('click', () => $('trainModal').classList.remove('open'));
 
-      // Training 1 model aktif
+      function setTrainButtonsDisabled(disabled) {
+        $('startTrainBtn').disabled = disabled;
+        $('startTrainAllBtn').disabled = disabled;
+        $('autoTrainActiveBtn').disabled = disabled;
+        $('autoTrainAllBtn').disabled = disabled;
+      }
+
+      // Training 1 model aktif (manual)
       $('startTrainBtn').addEventListener('click', async () => {
         const lines = $('trainDataset').value.split('\n').map((s) => s.trim()).filter(Boolean);
         if (!lines.length) {
@@ -1381,8 +1414,7 @@
           return;
         }
         localStorage.setItem(STORE_DATASET, $('trainDataset').value);
-        $('startTrainBtn').disabled = true;
-        $('startTrainAllBtn').disabled = true;
+        setTrainButtonsDisabled(true);
         try {
           const res = await window.DuckRuntimeBridge.trainAndSave(lines, {
             epochs: Math.max(1, parseInt($('trainEpochs').value, 10) || 35),
@@ -1399,12 +1431,11 @@
         } catch (err) {
           $('trainLog').textContent = `Gagal: ${err.message}`;
         } finally {
-          $('startTrainBtn').disabled = false;
-          $('startTrainAllBtn').disabled = false;
+          setTrainButtonsDisabled(false);
         }
       });
 
-      // Batch Training: Latih semua 4 model secara berurutan
+      // Batch Training manual: Latih semua 4 model secara berurutan
       $('startTrainAllBtn').addEventListener('click', async () => {
         const lines = $('trainDataset').value.split('\n').map((s) => s.trim()).filter(Boolean);
         if (!lines.length) {
@@ -1413,19 +1444,16 @@
         }
         localStorage.setItem(STORE_DATASET, $('trainDataset').value);
 
-        const allModels = ['modulelocal', 'atomiclocal', 'codex', 'hyperlocal'];
         const epochs = Math.max(1, parseInt($('trainEpochs').value, 10) || 35);
         const trainTokenizer = $('trainTokCheck').checked;
         const targetVocabSize = Math.max(265, parseInt($('trainVocab').value, 10) || 384);
         const originalModel = $('modelSelect').value;
 
-        $('startTrainBtn').disabled = true;
-        $('startTrainAllBtn').disabled = true;
-
+        setTrainButtonsDisabled(true);
         try {
-          for (let i = 0; i < allModels.length; i++) {
-            const modelId = allModels[i];
-            $('trainLog').textContent = `[${i + 1}/${allModels.length}] Berpindah ke ${modelId}...`;
+          for (let i = 0; i < MODEL_ORDER.length; i++) {
+            const modelId = MODEL_ORDER[i];
+            $('trainLog').textContent = `[${i + 1}/${MODEL_ORDER.length}] Berpindah ke ${modelId}...`;
             const bundle = await window.DuckRuntimeBridge.switchModel(modelId);
             $('modelSelect').value = modelId;
             updateMetaUI(bundle);
@@ -1436,7 +1464,7 @@
               targetVocabSize,
               onProgress: (p) => {
                 $('trainLog').textContent =
-                  `[${i + 1}/${allModels.length} ${modelId}] Epoch ${p.epoch}/${p.totalEpochs} — Loss: ${p.loss}`;
+                  `[${i + 1}/${MODEL_ORDER.length} ${modelId}] Epoch ${p.epoch}/${p.totalEpochs} — Loss: ${p.loss}`;
               }
             });
 
@@ -1453,9 +1481,210 @@
         } catch (err) {
           $('trainLog').textContent = `Gagal batch training: ${err.message}`;
         } finally {
-          $('startTrainBtn').disabled = false;
-          $('startTrainAllBtn').disabled = false;
+          setTrainButtonsDisabled(false);
         }
+      });
+
+      // --- AUTO-TRAINER 5 LAPIS (TRAIN -> TEST -> RETRY) ---
+      let autoTrainStopFlag = false;
+
+      function appendAutoLog(line) {
+        const el = $('autoEvalLog');
+        el.textContent += (el.textContent ? '\n' : '') + line;
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function normalizeText(s) {
+        return String(s || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function isAnswerMatch(actual, expected) {
+        const a = normalizeText(actual);
+        const e = normalizeText(expected);
+        if (!e) return false;
+        if (a === e || a.includes(e)) return true;
+
+        const targetWords = e.split(' ').filter(Boolean);
+        const actualWords = new Set(a.split(' ').filter(Boolean));
+        if (!targetWords.length) return false;
+        const hit = targetWords.filter((w) => actualWords.has(w)).length;
+        return hit / targetWords.length >= 0.85;
+      }
+
+      function parsePairs(lines) {
+        return lines
+          .map((line) => {
+            const idx = line.indexOf('->');
+            if (idx === -1) return null;
+            return {
+              line,
+              prompt: line.slice(0, idx).trim(),
+              expected: line.slice(idx + 2).trim()
+            };
+          })
+          .filter(Boolean);
+      }
+
+      async function fetchLessonFile(modelId, lessonNum) {
+        const path = `auto train/${modelId}/pelajaran${lessonNum}.txt`;
+        try {
+          const res = await fetch(encodeURI(path), { cache: 'no-store' });
+          if (res.ok) {
+            const text = await res.text();
+            const lines = text.split('\n').map((s) => s.trim()).filter((s) => s && s.includes('->'));
+            if (lines.length) return { lines, path };
+          }
+        } catch {
+          // ignore fetch error
+        }
+        return { lines: [], path };
+      }
+
+      async function runAutoTrainForModel(modelId, maxRounds, epochsPerRound, trainTokenizer, targetVocabSize) {
+        appendAutoLog(`\n=== Mulai Auto-Train: ${modelId} (5 Lapis) ===`);
+        const bundle = await window.DuckRuntimeBridge.switchModel(modelId);
+        $('modelSelect').value = modelId;
+        updateMetaUI(bundle);
+
+        const cumulativeLines = [];
+
+        for (let lesson = 1; lesson <= TOTAL_LESSONS; lesson++) {
+          if (autoTrainStopFlag) break;
+
+          const { lines, path } = await fetchLessonFile(modelId, lesson);
+          if (!lines.length) {
+            appendAutoLog(`[${modelId} Lapis ${lesson}] Dilewati (file kosong / tidak ketemu: ${path}).`);
+            continue;
+          }
+
+          cumulativeLines.push(...lines);
+          const pairs = parsePairs(lines);
+          appendAutoLog(`[${modelId} Lapis ${lesson}/5] ${pairs.length} pasangan dari ${path}`);
+
+          let roundDataset = [...cumulativeLines];
+          let allPassed = false;
+
+          for (let round = 1; round <= maxRounds; round++) {
+            if (autoTrainStopFlag) break;
+
+            $('trainLog').textContent =
+              `[Auto ${modelId} L${lesson}/5] Ronde ${round}/${maxRounds} — melatih ${roundDataset.length} baris...`;
+
+            await window.DuckRuntimeBridge.trainAndSave(roundDataset, {
+              epochs: epochsPerRound,
+              trainTokenizer: lesson === 1 && round === 1 ? trainTokenizer : false,
+              targetVocabSize,
+              onProgress: (p) => {
+                $('trainLog').textContent =
+                  `[Auto ${modelId} L${lesson}/5] R${round}/${maxRounds} — Epoch ${p.epoch}/${p.totalEpochs} — Loss: ${p.loss}`;
+              }
+            });
+
+            const activeBundle = window.DuckModelLoader.getActiveModel();
+            activeBundle.source = 'indexeddb';
+            updateMetaUI(activeBundle);
+
+            // Uji seluruh pasangan di pelajaran ini
+            const failed = [];
+            let passedCount = 0;
+
+            for (const item of pairs) {
+              if (autoTrainStopFlag) break;
+              const reply = await window.DuckRuntimeBridge.ask(item.prompt, {
+                temperature: 0,
+                repetitionPenalty: 1.0
+              });
+              const actual = (reply?.text || '').trim();
+              if (isAnswerMatch(actual, item.expected)) {
+                passedCount++;
+              } else {
+                failed.push({ ...item, actual });
+              }
+            }
+
+            if (autoTrainStopFlag) break;
+
+            appendAutoLog(`  • Ronde ${round}/${maxRounds}: Lulus ${passedCount}/${pairs.length}`);
+
+            if (failed.length === 0) {
+              allPassed = true;
+              appendAutoLog(`  ✓ Lapis ${lesson} LULUS!`);
+              break;
+            }
+
+            const sampleFail = failed
+              .slice(0, 2)
+              .map((f) => `"${f.prompt}" => "${f.actual}" (target: "${f.expected}")`)
+              .join(' | ');
+            appendAutoLog(`    Belum pas (${failed.length}): ${sampleFail}`);
+
+            // Gandakan baris yang gagal + replay seluruh pelajaran sebelumnya
+            roundDataset = [
+              ...cumulativeLines,
+              ...failed.map((f) => f.line),
+              ...failed.map((f) => f.line)
+            ];
+          }
+
+          if (!allPassed && !autoTrainStopFlag) {
+            appendAutoLog(`  ! Lapis ${lesson} mencapai batas ${maxRounds} ronde, lanjut ke lapis berikutnya.`);
+          }
+        }
+      }
+
+      async function executeAutoTrain(models) {
+        const maxRounds = Math.max(1, parseInt($('autoRounds').value, 10) || 6);
+        const epochsPerRound = Math.max(1, parseInt($('autoEpochs').value, 10) || 15);
+        const trainTokenizer = $('trainTokCheck').checked;
+        const targetVocabSize = Math.max(265, parseInt($('trainVocab').value, 10) || 384);
+        const originalModel = $('modelSelect').value;
+
+        autoTrainStopFlag = false;
+        setTrainButtonsDisabled(true);
+        $('autoStopBtn').disabled = false;
+        $('autoEvalLog').textContent = `Auto-Trainer dimulai untuk: ${models.join(' → ')}`;
+
+        try {
+          for (const modelId of models) {
+            if (autoTrainStopFlag) break;
+            await runAutoTrainForModel(modelId, maxRounds, epochsPerRound, trainTokenizer, targetVocabSize);
+          }
+
+          if (models.length > 1) {
+            const backBundle = await window.DuckRuntimeBridge.switchModel(originalModel);
+            $('modelSelect').value = originalModel;
+            updateMetaUI(backBundle);
+          }
+
+          if (autoTrainStopFlag) {
+            appendAutoLog('\n[Dihentikan oleh operator]');
+          } else {
+            appendAutoLog('\nSELESAI! Semua lapis yang dipilih sudah dilatih & tersimpan di IndexedDB.');
+          }
+        } catch (err) {
+          appendAutoLog(`\nError Auto-Trainer: ${err.message}`);
+        } finally {
+          setTrainButtonsDisabled(false);
+          $('autoStopBtn').disabled = true;
+        }
+      }
+
+      $('autoStopBtn').addEventListener('click', () => {
+        autoTrainStopFlag = true;
+        $('autoStopBtn').disabled = true;
+        appendAutoLog('[Stop diminta] Menunggu proses ronde ini selesai...');
+      });
+
+      $('autoTrainActiveBtn').addEventListener('click', () => {
+        executeAutoTrain([$('modelSelect').value]);
+      });
+
+      $('autoTrainAllBtn').addEventListener('click', () => {
+        executeAutoTrain(MODEL_ORDER);
       });
 
       checkLogin();

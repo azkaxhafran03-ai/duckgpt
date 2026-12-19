@@ -1,0 +1,5 @@
+﻿html itu apa -> html adalah kerangka dasar untuk membuat halaman web
+css itu apa -> css adalah bahasa untuk mengatur tampilan dan warna web
+javascript itu apa -> javascript adalah bahasa untuk membuat web jadi interaktif
+tag tombol html -> gunakan tag button untuk membuat tombol di html
+tag input html -> gunakan tag input untuk kolom ketik pengguna

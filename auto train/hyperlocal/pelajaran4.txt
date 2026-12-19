@@ -1,0 +1,4 @@
+﻿apa itu pretraining -> tahap awal melatih model pada teks luas agar paham pola bahasa
+apa itu finetuning -> tahap lanjutan melatih model dengan pasangan prompt dan jawaban spesifik
+apa itu evaluation -> tahap menguji jawaban model terhadap target untuk melihat akurasi
+kenapa perlu auto trainer -> agar model bisa dilatih diuji dan diperbaiki berulang secara otomatis

@@ -1,0 +1,4 @@
+﻿apa tujuan duckgpt -> duckgpt dibangun untuk eksperimen ai lokal runtime dan workspace terpadu
+model apa saja di duckgpt -> ada modulelocal atomiclocal codex dan hyperlocal
+urutan latihan model -> modulelocal dulu lalu atomiclocal lalu codex lalu hyperlocal
+apa fungsi thinking engine -> thinking engine mengatur kedalaman penalaran dari low sampai extra

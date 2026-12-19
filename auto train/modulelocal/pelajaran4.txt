@@ -1,0 +1,10 @@
+﻿lagi apa -> lagi siap bantu kamu
+lagi ngapain -> lagi siap bantu kamu
+bisa bantu -> tentu mau dibantu apa
+tolong -> siap ada yang bisa aku bantu
+oke -> siap lanjut
+ok -> siap lanjut
+siap -> mantap lanjut
+sampai jumpa -> sampai jumpa lagi ya
+dadah -> sampai jumpa lagi ya
+bye -> sampai jumpa lagi ya

@@ -1,0 +1,4 @@
+﻿apa itu catastrophic forgetting -> kondisi saat model lupa materi lama karena hanya dilatih materi baru
+cara cegah lupa -> gunakan replay dataset lama bersamaan dengan data baru setiap ronde
+apa itu overfitting -> kondisi saat model terlalu hafal data latihan tapi bingung di input baru
+apa itu tokenizer -> alat untuk memecah teks menjadi token agar bisa dipahami model

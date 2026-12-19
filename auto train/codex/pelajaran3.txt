@@ -1,0 +1,5 @@
+﻿cara bikin variabel js -> gunakan let atau const lalu nama variabelnya
+contoh const js -> const nama = "duckgpt";
+contoh fungsi js -> function sapa() { return "halo"; }
+cara console log -> console.log("halo dunia");
+cara ambil elemen id -> document.getElementById("idElemen");

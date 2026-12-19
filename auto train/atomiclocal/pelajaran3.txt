@@ -1,0 +1,5 @@
+﻿apa itu duckgpt -> duckgpt adalah ruang kerja ai lokal berbasis browser buatan azka
+apa itu ai lokal -> ai lokal adalah model yang berjalan langsung di perangkat pengguna
+kenapa pakai local -> karena lebih privat dan bisa berjalan tanpa internet
+apa itu dataset -> dataset adalah kumpulan contoh teks untuk melatih model ai
+apa itu epoch -> epoch adalah satu putaran penuh pelatihan terhadap seluruh dataset

@@ -1,0 +1,5 @@
+﻿cara simpan localstorage -> localStorage.setItem("kunci", "nilai");
+cara baca localstorage -> localStorage.getItem("kunci");
+cara ubah ke json -> JSON.stringify(data);
+cara baca json -> JSON.parse(teksJson);
+cara cek error js -> buka devtools dengan f12 lalu lihat tab console
